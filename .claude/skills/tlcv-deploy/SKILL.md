@@ -1,37 +1,61 @@
 ---
 name: tlcv-deploy
-description: Deploy node-tlcv to production (https://ccrl.live/, host `ccrl`, /var/www/node-tlcv, systemd unit `tlcv`) without overwriting the live config/config.json, and verify it. scripts/deploy.sh classifies the change from the files changed between ccrl's HEAD and origin/main: a UI-only rebuild (no restart), or a full build plus `systemctl restart tlcv`, with `npm ci` when package files change. It also covers running node-tlcv locally against a live broadcast port, and checking a dependabot PR (since `npm test` is a no-op). Use it for "deploy node-tlcv", "deploy it to ccrl", "push it live", "Squash merge PR#236. Sync local and deploy.", "Squash merged… then deploy" (node-tlcv), "is ccrl.live up after the deploy", "launch the server against a few graham ports", "is this dependabot PR safe to merge". The merge, sync and branch cleanup belong to github-pr. It is not for homelab services (use service-deploy) or for uci-to-tlcs.
+description: Check, hold, force or roll back a production deploy of node-tlcv (https://ccrl.live/, host outpost). A merge to main deploys by itself through autodeploy on coder, so "deploy" mostly means verifying that it happened. It also covers running node-tlcv locally against a live broadcast port, and testing a dependabot PR (`npm test` is a no-op). Use it for "Squash merged. Sync local and cleanup. Then deploy." (node-tlcv), "deploy node-tlcv", "push it live", "is ccrl.live running the commit I merged?", "is ccrl.live up after the deploy", "why is my merge not live", "roll back ccrl.live", "launch the server against a few graham ports", "is this dependabot PR safe to merge". The merge, sync and branch cleanup belong to github-pr. It is not for homelab services or changes to the unit, Caddy or autodeploy itself (use homelab's service-deploy), and not for uci-to-tlcs.
 ---
 
-# tlcv-deploy: shipping node-tlcv to ccrl
+# tlcv-deploy: node-tlcv in production
 
-Production is documented in `docs/deploy.md`; read it first. That doc and this skill must agree, and the doc wins on facts.
-The usual flow is: Jay squash-merges, then **github-pr** syncs local main and cleans up, then this skill deploys `origin/main` to ccrl.
+`docs/deploy.md` describes production; read it first. The homelab runbook
+`~/projects/homelab/resources/config/node-tlcv/AGENTS.md` wins on facts about the host.
 
-## Deploy
+| Production | |
+|---|---|
+| Host, checkout, unit | `outpost`, `/opt/node-tlcv`, `node-tlcv` |
+| Live config | `/var/lib/node-tlcv/config/config.json`; the service owns it, never overwrite it |
+| Normal deploy | autodeploy on coder: the head of `main`, after 5 quiet minutes and green CI |
+| Manual deploy | `~/projects/homelab/resources/config/node-tlcv/deploy.sh` (dry run), then `--apply` |
+
+## "Squash merged … then deploy"
+
+The merge was the deploy. Do the cleanup with **github-pr**, then check:
 
 ```sh
-S=.claude/skills/tlcv-deploy/scripts
-$S/deploy.sh --dry           # one read-only ssh: git fetch + diff on ccrl, then print the classification and remote script
-$S/deploy.sh                 # do it
-$S/deploy.sh --mode full     # override when you know better (for example a shared/ change the classifier missed)
+git fetch -q origin && git rev-parse origin/main
+autodeploy status | sed -n '/^== node-tlcv/,/^}/p'      # on coder
+curl -s -o /dev/null -w '%{http_code}\n' https://ccrl.live/
 ```
 
-What `deploy.sh` does (it runs in `bash -s` on ccrl, so the login shell doesn't matter):
+- `deployed` equals `origin/main` and the page answers 200: done. Report the commit.
+- Otherwise it is usually still waiting: `main` must be quiet for 5 minutes, then the build runs. Say so, and check again after that time. Don't deploy by hand to save minutes.
+- Optional: the live bundle is `curl -s https://ccrl.live/ | grep -o 'index-[A-Za-z0-9_-]*\.js'`, and it changes only when the frontend changed. Compare it with the files that the host built: `ls /opt/node-tlcv/build/public/assets` on outpost (its ssh address is in the homelab runbook).
 
-1. **Classify** with `git diff --name-only HEAD origin/main` on ccrl, piped through `scripts/classify.py`:
-   - `web/`, `public/` or `vite.config.ts` gives **ui**: `npm run prebuild` (vite build into `build/public`). Express reads `build/public` per request, so there is no restart.
-   - `src/`, `shared/`, `tsconfig*` or anything unknown gives **full**: `npm run build` (prebuild plus tsc), then `sudo systemctl restart tlcv`.
-   - `package.json` or `package-lock.json` gives **full** plus `npm ci --no-audit --no-fund`.
-   - `docs/`, `*.md` or `.github/` gives none; the script still pulls and runs a cheap prebuild.
-   - **`config/config.json` itself changed in the repo** stops with exit 3: the stash pop would fight the live file, so ask Jay.
-2. **Protect the live config.** Copy it to `~/tlcv-config-backup-<ts>.json`. Stash `config/config.json` only if it is dirty, then `git pull --ff-only origin main`, then pop. `diff -q` against the backup must be identical; otherwise abort and print the backup path.
-3. **Build, restart if needed, and check on the box:** `git log -1`, `systemctl is-active tlcv`, `curl localhost:8080/`.
-4. **Check from outside:** `https://ccrl.live/` must return 200. Also scan the last 2 minutes of `journalctl -u tlcv` for errors and warnings.
+## Why is it not live?
 
-Report the deployed commit, the mode, `config-preserved`, the HTTP codes and any journal errors.
+`autodeploy status` and `journalctl --user -u autodeploy.service --since '-1 h' --no-pager | grep node-tlcv` give the reason:
 
-**Optional visual check.** For UI changes, open the live page with Playwright (preinstalled; `require('playwright')`) at widths 1440, 834 and 390, as was done for the Svelte redesign. To prove the new bundle is live, compare `curl -s https://ccrl.live/ | grep -o 'index-[A-Za-z0-9_-]*\.js'` with `ls build/public/assets` on ccrl.
+| Seen | Meaning | Way out |
+|---|---|---|
+| `first_seen` is less than 5 minutes old | waiting for a quiet `main` | wait |
+| `ci_failed` | the GitHub checks of the head failed | fix `main` |
+| `held` | the merge changed `.env.example`, `.node-version` or `.nvmrc` | mirror it in homelab `resources/config/node-tlcv/`, or `autodeploy ack node-tlcv` |
+| `hl_wait` | homelab's `main` is not green, which holds every app | fix homelab's CI |
+| `failed` | the deploy itself failed | read the journal, fix it, then `autodeploy retry node-tlcv` |
+| `drift` | the host runs another commit than the recorded one | `autodeploy seed node-tlcv <full sha>` if the host is right |
+| `(paused)` | someone paused it | ask before `autodeploy resume node-tlcv` |
+
+`ack`, `retry`, `seed` and `resume` can start a deploy, so they need the user's go-ahead.
+
+## By hand, or a rollback
+
+Only on an explicit ask. The commands are in `docs/deploy.md` under "By hand": pause, dry run, `--apply` with the full sha, seed, resume. Three things go wrong there:
+
+- **Without `seed`,** autodeploy still has the old commit on record. On 2026-12-23 it rolled the run app back that way.
+- **`resume` installs the head of `main`.** For a rollback, stay paused until `main` has the revert.
+- **`deploy.sh` refuses** a homelab checkout that is not clean and merged. Fix the checkout; don't work around it.
+
+## Before a merge
+
+**Every merge to `main` restarts the app and drops the viewers' sockets, docs-only merges too**, because autodeploy has no path filter. Tell the user when they are about to merge during a broadcast, and batch small PRs.
 
 ## Run it locally against a live broadcast
 
@@ -48,7 +72,9 @@ systemctl --user stop run-tlcv-debug-16073-<ts>                 # stop it this w
 
 - `CONFIG_DIR` and `PGNS_DIR` (`src/config/env.ts`) keep the repo's `config/config.json` and `pgns/` untouched.
 - Each broadcast port can be watched by only one local instance, because the UDP bind is the broadcast port (`docs/gotchas.md`). Use one port per instance.
-- Give Jay the port (8099 here) and the stop command.
+- Give the user the port (8099 here) and the stop command.
+
+**Screenshots.** Playwright is not a dependency here and is not installed globally: `require('playwright')` fails. Load it from a project that has it, for example `require('/home/jhonnold/projects/run/node_modules/playwright')`, and take 1440, 834 and 390 px wide shots.
 
 ## Dependabot PR check
 
@@ -58,22 +84,14 @@ systemctl --user stop run-tlcv-debug-16073-<ts>                 # stop it this w
 2. Run `npm ci && npm run build && npm run check && npm run lint`.
 3. Start it as in the local run above, and confirm the server starts, connects to a broadcast and receives updates.
 
-Jay's correction: "make sure, along with what you already said, `npm run build && npm run start` work (i.e. the server starts connects and receives notifications)".
+The user's correction: "make sure, along with what you already said, `npm run build && npm run start` work (i.e. the server starts connects and receives notifications)".
 
-Then merge the safe ones with **github-pr**. Their merge loop polls `mergeable` and skips anything that isn't MERGEABLE. Deploy once, after the batch.
+Then merge the safe ones with **github-pr**, close together: `main` must be quiet for 5 minutes before a deploy, so the batch goes out as one restart. A dependency that needs a newer Node than production's Debian Node 20 fails the build on the host, even when it passes here.
 
 ## Gotchas
 
-- **Never overwrite prod `config/config.json`.** The running service writes it (kibitzer ids, connections, history); clobbering it can drop live broadcasts (`docs/deploy.md`, CRITICAL).
-- **Don't `git stash push -- config/config.json` blindly.** With no local change it stashes nothing, and the following `stash pop` then pops an unrelated older stash. `deploy.sh` stashes only when the file is dirty.
-- **A UI-only change needs no restart.** Restarting drops every viewer's socket for nothing. Only a backend change, or a change to package files, restarts `tlcv`.
-- **Package changes need `npm ci` before the build.** Otherwise the build runs against the old `node_modules`. Vite 8 needs Node `^20.19.0 || >=22.12.0`; check `ssh ccrl node -v` if the build fails.
-- **Some post-restart log noise is normal.** "Received an odd ordering of messages!" and "Failed to parse … Loading from FEN" are the service catching up mid-broadcast (`docs/deploy.md`).
-- **Never commit `config/config.json` from a local checkout.** The main checkout has a dirty one on purpose; work in a worktree.
-- **Don't edit the PR body with `gh pr edit`.** It fails (Projects classic); github-pr has the `gh api -X PATCH` workaround.
-
-## Links
-
-- `docs/deploy.md` (procedure, verification), `docs/gotchas.md` (UDP bind, Node version, config format).
-- `AGENTS.md` (commands, verification = build, check, lint).
-- `scripts/deploy.sh`, `scripts/classify.py`, `tests/run.sh` (fixtures are the real file lists of PRs #220, #224, #236, #237 and #238).
+- **Never write to the live `config.json`** (`/var/lib/node-tlcv/config/`). The running service owns it, and clobbering it can drop live broadcasts.
+- **`/var/www/node-tlcv`, the unit `tlcv` and `ssh ccrl` belong to the old box**, which was terminated on 2026-12-14. Old plans in `docs/plans/` still name them.
+- **Never print the unit's environment or `/opt/node-tlcv/.env`** (no `systemctl cat` or `show` into the transcript). They hold the admin password and the Lichess token.
+- **Some log noise after a restart is normal.** "Received an odd ordering of messages!" and "Failed to parse … Loading from FEN" are the service catching up.
+- **Never commit `config/config.json` from the main checkout.** It is dirty on purpose; work in a worktree.

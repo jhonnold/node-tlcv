@@ -20,7 +20,7 @@ Project-wide pitfalls and constraints that don't fit a single subsystem.
 
 ## Tooling
 
-- **Node version**: Vite 8 requires Node `^20.19.0 || >=22.12.0` (its `engines` field, mirrored in package.json). Check the host's `node -v` before deploying a build.
+- **Node version**: Vite 8 requires Node `^20.19.0 || >=22.12.0` (its `engines` field, mirrored in package.json). Production runs Debian 13's Node 20 (20.19.2 on 2026-12-14), so a dependency that needs a newer Node breaks the build there.
 
 ## Verification
 

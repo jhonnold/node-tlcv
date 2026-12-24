@@ -1,76 +1,74 @@
 # Deploying to Production
 
-This service runs in production at https://ccrl.live/. This doc records the
-deployment procedure as actually performed on the production host.
+Production is https://ccrl.live/. **A merge to `main` deploys it.** There is no manual step.
 
-## Production Environment
+The homelab repo runs the app and owns the details: `resources/config/node-tlcv/AGENTS.md`
+(on coder: `~/projects/homelab/resources/config/node-tlcv/AGENTS.md`). This page holds what
+you need when you work in this repo.
 
-- **Host**: `ccrl` (configured in `~/.ssh/config`)
-- **Deploy path**: `/var/www/node-tlcv`
-- **Reverse proxy**: nginx-proxy-manager fronts the Node server
-- **Process manager**: systemd unit `tlcv.service`
-  - `systemctl status tlcv`, `journalctl -u tlcv`
-- **Public URL**: https://ccrl.live/
-- **Config**: env-driven via `.env` (loaded through `dotenv/config`). Backend port
-  is `PORT`, defaulting to 8080 (`src/main.ts`).
+## Production environment
 
-> **CRITICAL**: During `git pull`, you MUST NOT overwrite `config/config.json` in
-> the production environment. The running service actively manages that file
-> (`src/config/config-store.ts` manages kibitzer IDs, broadcast connections,
-> connection history, etc.) and clobbering it risks closing, changing, or losing
-> live broadcasts. Stash or otherwise preserve the prod config across the pull.
+- **Host**: `outpost` (AWS EC2, Debian 13 arm64). Its ssh address is in the homelab
+  runbook. The old `ccrl` box (`/var/www/node-tlcv`, unit `tlcv`) was terminated on 2026-12-14.
+- **Checkout**: `/opt/node-tlcv`, owned by `jhonnold`. The app runs as the system user `tlcv`,
+  which only reads it.
+- **Process**: systemd unit `node-tlcv` (`node build/src/main.js`, port 8080). Caddy is in front.
+- **State**: `/var/lib/node-tlcv/config/config.json` and `/var/lib/node-tlcv/pgns/`, set with
+  `CONFIG_DIR` and `PGNS_DIR`. They are outside the checkout, so a deploy cannot overwrite them.
+- **Settings**: the non-secret ones are in the homelab repo. The secrets are in
+  `/opt/node-tlcv/.env`, which the deploy writes from Vaultwarden.
 
-> **Dependencies**: when `package.json` / `package-lock.json` change (e.g. the Svelte migration), run `npm ci` after `git stash pop` and before building. The build needs Node `^20.19.0 || >=22.12.0` (see [gotchas.md](./gotchas.md)).
+> **CRITICAL**: never overwrite the live `config.json`. The running service writes it
+> (`src/config/config-store.ts`: broadcast connections, kibitzer ids, connection history), and
+> clobbering it can close or lose live broadcasts. The repo's `config/config.json` is only for
+> local runs.
 
-## UI-only changes
+## What happens after a merge
 
-Frontend artifacts are served directly by Express, so no service restart is needed
-— just rebuild the bundles in place.
+`autodeploy` runs on coder every minute. It deploys the head of `main` when all of these hold:
 
-Steps:
+1. `main` has not moved for 5 minutes, so a merged stack deploys once.
+2. The GitHub checks on that commit are green.
+3. The homelab repo's own `main` is green.
 
-1. `ssh ccrl`
-2. `cd /var/www/node-tlcv`
-3. `git stash push -- config/config.json` (preserve the live config)
-4. `git pull`
-5. `git stash pop` (restore the live config)
-6. `npm run prebuild` (`vite build` into `build/public`; Express reads `index.html` per request, so no restart)
+It checks out the commit, copies `config.json` to `config.json.pre-<sha>` (the newest 5 stay),
+runs `npm ci` and `npm run build` while the old version keeps running, and then **restarts the
+app**.
 
-One-liner:
+> **Every merge restarts the app, a docs-only merge too.** There is no path filter. The restart
+> drops every viewer's socket for a moment and logs on to the broadcasts again, so merge at a
+> quiet time.
 
-```bash
-ssh ccrl 'cd /var/www/node-tlcv && git stash push -- config/config.json && git pull && git stash pop && npm ci && npm run prebuild'
-```
-
-## Backend (or full) changes
-
-Backend changes require recompiling TypeScript and restarting the systemd service.
-
-Steps:
-
-1. `ssh ccrl`
-2. `cd /var/www/node-tlcv`
-3. `git stash push -- config/config.json` (preserve the live config)
-4. `git pull`
-5. `git stash pop` (restore the live config)
-6. `npm run build` (runs `prebuild` for the frontend, then compiles the backend)
-7. `sudo systemctl restart tlcv`
-
-One-liner:
-
-```bash
-ssh ccrl 'cd /var/www/node-tlcv && git stash push -- config/config.json && git pull && git stash pop && npm ci && npm run build && sudo systemctl restart tlcv'
-```
+A change to `.env.example`, `.node-version` or `.nvmrc` **holds** the deploy, because the homelab
+repo must mirror it: land that change there, or run `autodeploy ack node-tlcv`.
 
 ## Verification
 
-After a backend deploy, confirm the service restarted and is serving traffic:
-
 ```bash
-ssh ccrl 'systemctl is-active tlcv && curl -s -o /dev/null -w "%{http_code}\n" https://ccrl.live/'
+autodeploy status                     # on coder: "deployed" is the commit; also held, failed, ci_failed
+git rev-parse origin/main             # the same commit when the deploy is done
+curl -s -o /dev/null -w '%{http_code}\n' https://ccrl.live/
 ```
 
-Log warnings like `Received an odd ordering of messages!` and
-`Failed to parse ... ! Loading from FEN...` right after a restart are normal — the
-service reconnects mid-broadcast and skips stale/out-of-order messages until it
-catches up. They are not errors.
+Logs are in the journal and in Loki: `{host="outpost", service="node-tlcv"}`.
+
+Warnings like `Received an odd ordering of messages!` and `Failed to parse ... Loading from FEN`
+just after a restart are normal. The service reconnects in the middle of a broadcast and skips old
+messages until it catches up.
+
+## By hand
+
+Only when autodeploy cannot do it, or to go back to an older commit. Run it on coder, from a clean
+homelab checkout at its merged `main`:
+
+```bash
+cd ~/projects/homelab/resources/config/node-tlcv
+autodeploy pause node-tlcv
+./deploy.sh -e tlcv_rev=<full sha>            # dry run
+./deploy.sh --apply -e tlcv_rev=<full sha>
+autodeploy seed node-tlcv <full sha>          # record what is live
+autodeploy resume node-tlcv                   # deploys main's head if that is another commit
+```
+
+For a rollback, keep autodeploy paused until `main` has the revert or the fix. Without the pause,
+or after `resume`, it installs the head of `main` again.

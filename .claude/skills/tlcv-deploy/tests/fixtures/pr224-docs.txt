@@ -1,3 +1,0 @@
-AGENTS.md
-docs/official-client.md
-docs/protocol.md
