@@ -2,7 +2,7 @@
 
 Node TLCV provides a live chess viewer for Tom's Live Chess Server broadcasts. Connects via UDP, processes game state, serves real-time data over Socket.IO.
 
-**Production**: https://ccrl.live/
+**Production**: https://ccrl.live/. A merge to `main` deploys it and restarts the app, docs-only merges included: see [docs/deploy.md](./docs/deploy.md).
 
 ## Commands
 
@@ -47,7 +47,7 @@ Development requires two terminals: `dev-server` + `dev-public`. Build runs `pre
 | Static assets | `web/public/` |
 | Build config | `vite.config.ts`, `web/svelte.config.js`, `web/tsconfig.json` |
 | Shared types | `shared/types.ts` |
-| Config | `config/config.json` |
+| Config | `config/config.json` (local runs; production keeps its own outside the checkout) |
 
 ## Progressive Disclosure
 
@@ -60,4 +60,5 @@ These files load on demand — only read what your task needs:
 - [docs/webhooks.md](./docs/webhooks.md) — Outbound Discord webhooks
 - [docs/metrics.md](./docs/metrics.md) — Prometheus instrumentation
 - [docs/frontend.md](./docs/frontend.md) — Svelte SPA: routing, stores, components, theming, REST API, Socket.IO events, gotchas
+- [docs/deploy.md](./docs/deploy.md) — Production: what a merge does, how to check it, the manual path
 - [docs/gotchas.md](./docs/gotchas.md) — General gotchas (UDP bind, Lichess API, config)
