@@ -177,6 +177,8 @@ export type GameRecord = {
   white: string;
   black: string;
   result: string;
+  /** Basename (no extension) of the saved game this row is, in the tournament's archive folder. Absent: none known. */
+  file?: string;
   pgnUrl?: string;
   metaUrl?: string;
 };
