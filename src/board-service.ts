@@ -192,6 +192,8 @@ class BoardService {
     if (command === Command.WPLAYER) this.pendingGameNo = null;
     this.game[color].reset();
     this.game[color].name = name;
+    // The start position usually follows and writes the headers, but it can also come first.
+    this.game.instance.header(color === 'white' ? 'White' : 'Black', name);
     this.game.liveData.reset(this.game.instance.turn(), this.game.moveNumber);
     logger.info(`Updated game ${this.game.name} - Color: ${color}, Name: ${this.game[color].name}`, {
       port: this.broadcast.port,
