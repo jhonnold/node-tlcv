@@ -4,13 +4,14 @@
   import { gameRows } from '$lib/games';
   import { prettyResult } from '$lib/moves';
   import { getTournament } from '$lib/tournament.svelte';
+  import type { ReplayRef } from '$lib/replay';
   import type { ViewerSource } from '$lib/url';
 
   type Props = {
     source: ViewerSource;
-    busy: number | null;
+    busy: string | null;
     err: string;
-    onReplay: (n: number) => void;
+    onReplay: (ref: ReplayRef) => void;
     onWatch: () => void;
   };
   const { source, busy, err, onReplay, onWatch }: Props = $props();
@@ -73,7 +74,7 @@
 {:else}
   <ul class="games" aria-label="Games">
     {#each rows as r (r.key)}
-      <li class:current={!r.live && game.replayNumber === r.num}>
+      <li class:current={r.metaUrl != null && game.replayUrl === r.metaUrl}>
         <span class="num" title={r.board != null ? `Board ${r.board}` : undefined}
           >{#if r.board != null}<span aria-hidden="true">B{r.board}</span><span class="sr-only">Board {r.board}</span
             >{:else}{r.num}{/if}</span
@@ -96,8 +97,8 @@
               class="icon"
               aria-label="Replay game {r.num}"
               title="Replay"
-              disabled={busy === r.num}
-              onclick={() => onReplay(r.num!)}
+              disabled={busy === r.metaUrl}
+              onclick={() => onReplay({ gameNumber: r.num!, metaUrl: r.metaUrl! })}
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
                 ><polygon points="7 4 20 12 7 20 7 4"></polygon></svg

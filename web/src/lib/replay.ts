@@ -41,23 +41,23 @@ export function metaToGameData(meta: StoredGameMeta): GameData {
   };
 }
 
-export function loadReplayGame(
-  source: ViewerSource,
-  gameNumber: number,
-  signal?: AbortSignal,
-): Promise<StoredGameMeta> {
-  return getJson<StoredGameMeta>(`${apiBase(source)}/games/${gameNumber}`, signal);
+/** A saved game to replay. `metaUrl` says which one: the server can renumber the games while a page is open. */
+export type ReplayRef = { gameNumber: number; metaUrl: string };
+
+export function loadReplayGame(ref: ReplayRef, signal?: AbortSignal): Promise<StoredGameMeta> {
+  return getJson<StoredGameMeta>(ref.metaUrl, signal);
 }
 
 /** Archive pages open on the most recent finished game, so they don't land on a blank board. */
 export async function loadLatestReplay(
   source: ViewerSource,
   signal?: AbortSignal,
-): Promise<{ gameNumber: number; meta: StoredGameMeta } | null> {
+): Promise<{ ref: ReplayRef; meta: StoredGameMeta } | null> {
   const games = await getJson<GameRecord[]>(`${apiBase(source)}/games`, signal);
   const latest = games
     .filter((g) => g.metaUrl)
     .reduce<GameRecord | null>((best, g) => (!best || g.gameNumber > best.gameNumber ? g : best), null);
-  if (!latest) return null;
-  return { gameNumber: latest.gameNumber, meta: await loadReplayGame(source, latest.gameNumber, signal) };
+  if (!latest?.metaUrl) return null;
+  const ref = { gameNumber: latest.gameNumber, metaUrl: latest.metaUrl };
+  return { ref, meta: await loadReplayGame(ref, signal) };
 }

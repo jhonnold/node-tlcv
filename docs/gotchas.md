@@ -14,6 +14,12 @@ Project-wide pitfalls and constraints that don't fit a single subsystem.
 - **Kibitzer config**: Optional. Each entry has an `id` (auto-assigned if missing), `type` (`"local"` or `"ssh"`), `priority` (higher = assigned to more-viewed broadcasts), and type-specific fields. Both types accept optional `threads` (default 1) and `hash` (default 256).
 - **Webhook config**: Optional. Each entry has an `id` (auto-assigned if missing), `type` (`"discord"` only), `url`, optional `name`, optional `ports` array (empty = all broadcasts), and optional `events` array of `"game-started"` / `"game-finished"` (empty = both).
 
+## Archive
+
+- **Layout**: `<PGNS_DIR>/<slug>/` holds each game's `<file>.pgn` and `<file>.meta.json`, and `tournament-results.json`, whose `parsedGames[].file` says which saved game each row is. `<file>` starts with the number the game had when it was saved, which may no longer be its number.
+- **Reused event names** share a folder. When a new event starts under the name, the old one's results move to `tournament-results.<YYYYMMDD>.json`.
+- **Repairing links**: `build/src/tools/relink.js` (dry run, apply with backup, revert) rebuilds them from the saved games.
+
 ## External Dependencies
 
 - **Lichess API**: Uses Bearer auth token (`LICHESS_OAUTH_TOKEN`). Openings explorer and tablebase endpoints have rate limits.

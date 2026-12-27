@@ -104,13 +104,13 @@ Public (`src/routes/index.ts`). Missing resources answer `404 {"error": …}`.
 | `GET /broadcasts` | `LobbyBroadcast[]`, most viewers first |
 | `GET /broadcasts/:port` | `BroadcastSummary` |
 | `GET /broadcasts/:port/results` | `ParsedResults` (404 until the first results arrive) |
-| `GET /broadcasts/:port/games` | `GameRecord[]` with `pgnUrl` / `metaUrl` (404 until known) |
+| `GET /broadcasts/:port/games` | `GameRecord[]` (404 until known). `pgnUrl` / `metaUrl` only on rows linked to a saved game |
 | `GET /broadcasts/:port/games/:n` | `StoredGameMeta` |
 | `GET /broadcasts/:port/pgn` | board 1's current game PGN, `text/plain` |
 | `GET /broadcasts/:port/boards/:board/pgn` | that board's current game PGN, `text/plain` (404 for a board the broadcast doesn't have) |
 | `GET /archives` | `ArchiveSummary[]`, excluding tournaments that are live |
 | `GET /archives/:slug` | `ArchiveInfo` |
-| `GET /archives/:slug/results`, `/games`, `/games/:n` | as for broadcasts, except `/games` always answers 200 |
+| `GET /archives/:slug/results`, `/games`, `/games/:n` | as for broadcasts, except `/games` always answers 200. An earlier event of a reused name has the slug `<slug>__<YYYYMMDD>` (the day it ended) and is listed while the name is live |
 
 `BroadcastSummary.boards` lists the broadcast's boards (`[1]` for classic TLCS). A `LobbyBroadcast` card shows the broadcast's most-watched board (`board`, ties to the lowest id; `boardCount` boards in all): its game fields are that board's, `viewerCount` is the total over boards, and `score` is null unless `board` is 1 (the kibitzer follows board 1 only).
 
@@ -148,7 +148,8 @@ A socket joins two rooms: `<port>` (chat, spectators, menu, the board list) and 
 - **Board leaks without `createBoard()`.** chessboardjs's `destroy()` leaves un-namespaced `$(window)` / `$('body')` handlers. `createBoard()` diffs jQuery's handler registry around the build and removes the added handlers on destroy. Always build boards through it (`Board.svelte` does).
 - **Score orientation.** TLCS engine scores (`MoveMetaData.score`, `liveData.score`) are from the side to move's view; `whiteScore()` in `lib/format.ts` is the one place they become White's view. Kibitzer scores are already White's: never pass them through `whiteScore()`. `formatScore(score)` shows `+M` / `-M` from |score| ≥ 990 (`MATE_SCORE_THRESHOLD`), with the distance appended when the score encodes one (`+M7`: TLCS mate is ±(100000 − moves)/100 pawns, i.e. ±999.9x, so 1000 would miss it; kibitzer mates are ±10000 and read plain).
 - **Graph tabs.** `graphs.ts` `GRAPH_TYPES`: Eval, Depth, Nodes, NPS, Time, WDL (expected score, White's view, fixed 0–100 with a dashed 50 midline) and TB hits. The Depth graph adds a dotted seldepth dataset per side (dataset order: white, black, kibitzer, whiteSel, blackSel; `Series.plies`/`raw` index the same order). Stored WINFO fields are read only by these graphs and `EngineCard`.
-- **Replay generations.** `GameStore.beginReplay()` returns a generation; `loadReplay(meta, n, gen)` applies only if no `beginReplay()` / `exitReplay()` happened since. Start every replay fetch with `beginReplay()`, so a slow response can't override a newer Replay, Back to live or Watch.
+- **Replay generations.** `GameStore.beginReplay()` returns a generation; `loadReplay(meta, ref, gen)` applies only if no `beginReplay()` / `exitReplay()` happened since. Start every replay fetch with `beginReplay()`, so a slow response can't override a newer Replay, Back to live or Watch.
+- **A replay is its `metaUrl`, not its number.** The server renumbers games while a page is open (see [protocol.md](./protocol.md#protocol-gotchas)), so fetch, compare and highlight by `metaUrl` / `GameStore.replayUrl`.
 - **Chat trim.** The server keeps 2000 lines and sends the last 1000 on join (`src/broadcast.ts`). The client trims to the last 2000 once it holds more than 2200, so the keyed list isn't re-indexed on every message. The client reseeds chat only from a join's `state`; a `switch-board` answer's chat is ignored.
 - **Chat is real.** Only the `chat` event reaches TLCS; `join` and `nick` stay local. Tests must never send chat to a real broadcast.
 - **Keyboard.** ←/→/↑/↓ move through the game (`GameStore.onKeydown`); ignored while an input, textarea, select or contenteditable has focus, and with Alt/Ctrl/Meta. Panel tabs have no arrow-key handling on purpose, so the arrows always drive the board.
