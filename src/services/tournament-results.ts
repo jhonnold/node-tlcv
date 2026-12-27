@@ -1,21 +1,24 @@
+import { existsSync } from 'fs';
 import fs from 'fs/promises';
+import dayjs from 'dayjs';
 import type { Dirent } from 'fs';
 import type { ArchiveSummary, GameRecord, StoredTournamentResults } from '../../shared/types.js';
 import { logger, siteSlug } from '../util/index.js';
-import { PGNS_ROOT, RESULTS_FILENAME, pgnDir, pgnPath, writeArchiveFile } from './pgn-storage.js';
+import { PGNS_ROOT, RESULTS_FILENAME, earlierEvent, pgnDir, pgnPath, writeArchiveFile } from './pgn-storage.js';
 import { getMetaFile, getMetaFiles, invalidate as invalidateMetaCache } from './game-meta.js';
 import { invalidate as invalidatePgnCache } from './pgn-cache.js';
 
 // Archives are cached per slug: the `/archive/:slug` middleware runs on every
 // sub-request, so a page load would otherwise re-read (and re-parse) the whole
 // results.json — or, for tournaments predating it, every meta sidecar — several
-// times over. saveTournamentResults() is the only writer and evicts as it goes.
+// times over. saveTournamentResults() and saveEarlierResults() are the only writers and evict as they go.
 const archiveCache = new Map<string, StoredTournamentResults>();
 
 // The homepage archive listing scans every pgns/* folder (readdir + JSON.parse of
 // each results.json) — too expensive to run per request on the busiest, auto-
 // refreshing route (see the 2026-05-25 CPU-credit incident). Cache the full scan
-// result and only re-scan on a live->archived transition (closeConnection / onSite),
+// result and only re-scan on a live->archived transition (closeConnection / onSite /
+// saveEarlierResults),
 // never on the per-game-finish results.json write: that write only touches *live*
 // tournaments, which are filtered out of the listing, so a displayed entry's file is
 // already frozen. `listingInflight` coalesces concurrent cold-cache scans into one.
@@ -53,6 +56,24 @@ export async function saveTournamentResults(data: StoredTournamentResults): Prom
     await writeArchiveFile(slug, RESULTS_FILENAME, JSON.stringify(data), data.port);
   } catch (error) {
     logger.error(`Unable to write tournament results! - ${error}`, { port: data.port });
+  }
+}
+
+/** Stores an event whose name is in use again under the day it ended, next to the new event's results. False if it couldn't. */
+export async function saveEarlierResults(data: StoredTournamentResults): Promise<boolean> {
+  try {
+    const slug = siteSlug(data.site);
+    // Never over an event that is there already: the next free day.
+    let day = dayjs(data.updated);
+    while (existsSync(pgnPath(slug, earlierEvent(data.site, day.valueOf()).filename))) day = day.add(1, 'day');
+    const { site, filename } = earlierEvent(data.site, day.valueOf());
+
+    const saved = await writeArchiveFile(slug, filename, JSON.stringify({ ...data, site }), data.port, 'wx');
+    if (saved) invalidateTournament(slug);
+    return saved;
+  } catch (error) {
+    logger.error(`Unable to write earlier tournament results! - ${error}`, { port: data.port });
+    return false;
   }
 }
 

@@ -1,6 +1,8 @@
 import type { H2HCell, StandingsRow, ParsedResults, GameRecord } from '../../shared/types.js';
 export type { H2HCell, StandingsRow, ParsedResults, GameRecord } from '../../shared/types.js';
 
+const STANDINGS_HEADER_RE = /^\s*RANK\s/im;
+
 function parseH2HCell(raw: string): H2HCell {
   const content = raw.replace(/\s/g, '');
   return {
@@ -28,7 +30,7 @@ type HeaderInfo = {
 };
 
 function findHeaderColumns(lines: string[]): HeaderInfo | null {
-  const headerIdx = lines.findIndex((l) => /^\s*RANK\s/i.test(l));
+  const headerIdx = lines.findIndex(isStandingsHeader);
   if (headerIdx === -1) return null;
 
   const header = lines[headerIdx];
@@ -91,6 +93,11 @@ function parseStandingRow(line: string, header: HeaderInfo): StandingsRow | null
 // complete and worth parsing, so the pattern is owned here rather than restated there.
 const TOTAL_GAMES_RE = /total\s+games\s*=\s*(\d+)/i;
 
+/** Whether a line is the standings' header, the start of a dump. */
+export function isStandingsHeader(line: string): boolean {
+  return STANDINGS_HEADER_RE.test(line);
+}
+
 export function hasTotalGames(line: string): boolean {
   return TOTAL_GAMES_RE.test(line);
 }
@@ -131,7 +138,8 @@ export function parseResults(raw: string): ParsedResults {
   return { standings, totalGames: findTotalGames(lines) };
 }
 
-function stripEngineSuffix(name: string): string {
+/** The games table's spelling of a name in the standings. */
+export function stripEngineSuffix(name: string): string {
   return name
     .replace(/\s*\d+CPU\b/i, '')
     .replace(/\s*(64|32)-BIT\b/i, '')
@@ -168,14 +176,4 @@ export function parseGames(raw: string): GameRecord[] {
   }
 
   return games;
-}
-
-// The CT dump only carries the most recent ~300 games, so older records are retained by
-// merging on gameNumber (incoming supersedes). Sorted newest-first to match dump order.
-export function mergeGames(existing: GameRecord[] | null, incoming: GameRecord[]): GameRecord[] {
-  const byNumber = new Map<number, GameRecord>();
-  for (const g of existing ?? []) byNumber.set(g.gameNumber, g);
-  for (const g of incoming) byNumber.set(g.gameNumber, g);
-
-  return [...byNumber.values()].sort((a, b) => b.gameNumber - a.gameNumber);
 }

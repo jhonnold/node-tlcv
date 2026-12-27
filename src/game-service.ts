@@ -1,10 +1,10 @@
 import { logger, normalizeSite, siteSlug } from './util/index.js';
 import { Broadcast, username } from './broadcast.js';
-import { saveTournamentResults, loadTournamentResults, invalidateTournament } from './services/tournament-results.js';
+import { invalidateTournament } from './services/tournament-results.js';
 import { Command, PROVES_LIVENESS, parseLine } from './protocol.js';
 import type { ParsedLine } from './protocol.js';
 import { commandsProcessed, chatMessages } from './metrics.js';
-import { parseResults, parseGames, mergeGames, hasTotalGames } from './services/result-parser.js';
+import { parseResults, parseGames, hasTotalGames, isStandingsHeader } from './services/result-parser.js';
 import { isBoardCommand } from './board-service.js';
 import type BoardService from './board-service.js';
 import type { BoardCommand, CommandTokens, ConfigItem } from './board-service.js';
@@ -36,9 +36,6 @@ class GameService {
   private commandConfig: CommandConfig;
   private broadcast: Broadcast;
   private gamesParseTimer: ReturnType<typeof setTimeout> | null = null;
-  // Slug the accumulated games table belongs to, so a repeated SITE announcement doesn't
-  // re-hydrate and a genuine tournament change does reset.
-  private hydratedSlug: string | null = null;
   private dirty = new Set<DirtyKey>();
 
   constructor(broadcast: Broadcast) {
@@ -140,34 +137,25 @@ class GameService {
     // acting on — dropping the caches on every announcement forces a full archive
     // re-scan per finished game.
     const slug = siteSlug(this.broadcast.site);
-    if (slug === this.hydratedSlug) return;
+    if (this.broadcast.liveGames.isLoaded(slug)) return;
 
     // The old slug has moved out of the live set (it is archived now) and a new
     // pgns/<slug>/ folder may appear, so everything derived from either is stale.
-    if (previousSite) invalidateTournament(siteSlug(previousSite));
-    invalidateTournament(slug);
-
-    // Drop the previous tournament's accumulated table, then seed from
-    // pgns/<slug>/tournament-results.json so a restart mid-tournament keeps games the
-    // server's ~300-game window has already scrolled past.
-    if (this.hydratedSlug !== null) {
+    if (previousSite) {
+      invalidateTournament(siteSlug(previousSite));
       this.broadcast.results = '';
       this.broadcast.parsedResults = null;
-      this.broadcast.parsedGames = null;
     }
+    invalidateTournament(slug);
 
-    const stored = await loadTournamentResults(slug);
-    // Live records win: a CT dump can land before SITE (reloadResults() fires at construction).
-    const merged = mergeGames(stored?.parsedGames ?? [], this.broadcast.parsedGames ?? []);
-    this.broadcast.parsedGames = merged.length ? merged : null;
-    this.hydratedSlug = slug;
+    await this.broadcast.liveGames.load(slug);
   }
 
   private onCTReset(): void {
     this.broadcast.results = '';
     this.broadcast.parsedResults = null;
     // parsedGames deliberately survives — CTRESET precedes every dump, and the dump only
-    // carries the most recent ~300 games. onCT merges the new batch into what we have.
+    // carries the most recent ~300 games. onCT lines the new batch up with what we have.
 
     if (this.gamesParseTimer) {
       clearTimeout(this.gamesParseTimer);
@@ -176,6 +164,8 @@ class GameService {
   }
 
   private onCT(tokens: CommandTokens): void {
+    // A second header: this dump's CTRESET was lost.
+    if (isStandingsHeader(tokens[1]) && isStandingsHeader(this.broadcast.results)) this.onCTReset();
     this.broadcast.results += `${tokens[1]}\n`;
 
     if (hasTotalGames(tokens[1])) {
@@ -186,18 +176,17 @@ class GameService {
     // and the end of the stream is detected by a 100ms gap
     if (this.gamesParseTimer) clearTimeout(this.gamesParseTimer);
     this.gamesParseTimer = setTimeout(() => {
-      const games = parseGames(this.broadcast.results);
-      if (games.length > 0) {
-        // Derive from the raw batch, not the merged list — `games` is in dump order (newest
-        // first) while the merged list spans the whole tournament.
-        this.broadcast.currentGameNumber = games[0].gameNumber + 1;
-        this.broadcast.parsedGames = mergeGames(this.broadcast.parsedGames, games);
-
-        // Persist the latest standings + schedule (fixed filename, overwritten each dump).
-        // Fire-and-forget: saveTournamentResults catches all errors internally.
-        saveTournamentResults(this.broadcast.toStoredResults());
-      }
       this.gamesParseTimer = null;
+      try {
+        const games = parseGames(this.broadcast.results);
+        if (!games.length) return;
+        // From the raw batch: `games` is in dump order (newest first).
+        this.broadcast.currentGameNumber = games[0].gameNumber + 1;
+        this.broadcast.liveGames.update(games);
+      } catch (error) {
+        // Nothing above a timer catches it, and it would end the process.
+        logger.error(`Error processing the crosstable - ${error}`, { port: this.broadcast.port });
+      }
     }, 100);
   }
 
