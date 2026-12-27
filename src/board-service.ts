@@ -1,11 +1,12 @@
 import { ChessGame } from './chess-game.js';
-import { logger } from './util/index.js';
+import { logger, siteSlug } from './util/index.js';
 import type { Broadcast } from './broadcast.js';
 import type { KibitzerManager } from './kibitzer/kibitzer-manager.js';
 import { getWebhookManager } from './broadcast-manager.js';
 import { fetchOpening, fetchTablebase } from './services/lichess.js';
 import type { OpeningResult } from './services/lichess.js';
 import { savePgn } from './services/pgn.js';
+import { newGameFile } from './services/pgn-storage.js';
 import { saveGameMeta } from './services/game-meta.js';
 import { Command } from './protocol.js';
 import { replayUciFromFen } from './util/uci.js';
@@ -101,6 +102,8 @@ class BoardService {
   private startColorsSeen = new Set<ColorName>();
   // TLCS-MG: the tournament number of the game whose `result:` comes next (spec §5.1).
   private pendingGameNo: number | null = null;
+  // Where this board's game was saved. A result sent again overwrites it.
+  private savedFile: string | null = null;
   // What the last move left for the Lichess lookups, run by lookUpPosition(): once per batch, not
   // per move (a snapshot batch holds thousands). A reset replaces uciHistory and so voids it.
   private pendingLookup: { fen: string; turn: ColorCode; uciHistory: string[] } | null = null;
@@ -175,6 +178,7 @@ class BoardService {
       });
     } else if (this.game.fen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq')) {
       // Reset everything on startpos
+      this.savedFile = null;
       this.game.reset();
       this.dirty.add('move').add('liveData');
       logger.info(`Received startpos for game ${this.game.name}, reseting the game.`, { port: this.broadcast.port });
@@ -190,6 +194,7 @@ class BoardService {
     const color = colorName(command === Command.WPLAYER ? 'w' : 'b');
     // A new game: a GAMENO still pending belongs to a game whose result was lost (spec §7).
     if (command === Command.WPLAYER) this.pendingGameNo = null;
+    this.savedFile = null;
     this.game[color].reset();
     this.game[color].name = name;
     // The start position usually follows and writes the headers, but it can also come first.
@@ -428,6 +433,8 @@ class BoardService {
       const fenBefore = this.game.instance.fen();
       const move = this.game.instance.move(rest[1], { strict: false });
       this.fenBeforeLastMove = fenBefore;
+      // Also a new game when its player and start position lines were lost.
+      this.savedFile = null;
       this.game.uciHistory.push(`${move.from}${move.to}${move.promotion ?? ''}`);
 
       this.game[color].lastMove = move;
@@ -495,26 +502,37 @@ class BoardService {
     this.dirty.add('move').add('liveData');
   }
 
-  private async onResult(tokens: CommandTokens): Promise<string> {
-    // The archived meta and the webhook carry the opening and tablebase of the final position.
-    await this.lookUpPosition();
+  /** Picks the name the finished game is saved under and queues it for its crosstable row. */
+  private announceSave(number: number, result: string): string {
+    const [white, black] = [this.game.white.name, this.game.black.name];
+    const file = newGameFile(siteSlug(this.broadcast.site), number, white, black);
+    this.broadcast.liveGames.gameFinished({ file, number, white, black, result, savedAt: Date.now() });
+    return file;
+  }
 
+  private async onResult(tokens: CommandTokens): Promise<string> {
     const result = tokens[1].trim();
     // TLCS-MG names each game by the GAMENO sent just before its result: with concurrent games
     // the CT-derived number is wrong. Without one the game has no number and is not saved.
     const gameNumber = this.broadcast.multigameMode === 'mg' ? this.pendingGameNo : this.broadcast.currentGameNumber;
     this.pendingGameNo = null;
+    // Before anything is awaited: the crosstable with this game can come in meanwhile.
+    if (gameNumber !== null) this.savedFile ??= this.announceSave(gameNumber, result);
+    const file = this.savedFile;
+
+    // The archived meta and the webhook carry the opening and tablebase of the final position.
+    await this.lookUpPosition();
 
     const message = resultLine(gameNumber, this.game.white.name, this.game.black.name, result);
     this.broadcast.pushChat(message);
 
     this.game.instance.header('Result', result);
 
-    if (gameNumber === null) {
+    if (gameNumber === null || file === null) {
       logger.info(`No GAMENO for game ${this.game.name} (${message}), not saving it`, { port: this.broadcast.port });
     } else {
-      await savePgn(this.game, this.broadcast.port, gameNumber);
-      await saveGameMeta(this.game, this.broadcast.port, gameNumber, result);
+      await savePgn(this.game, this.broadcast.port, gameNumber, file);
+      await saveGameMeta(this.game, this.broadcast.port, gameNumber, file, result);
 
       getWebhookManager()?.dispatch({
         kind: 'game-finished',

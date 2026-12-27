@@ -9,6 +9,7 @@ import { reloginAttempts } from './metrics.js';
 import type { ParsedResults, GameRecord } from './services/result-parser.js';
 import type { BoardSummary, SerializedBroadcast, StoredTournamentResults } from '../shared/types.js';
 import type { KibitzerManager } from './kibitzer/kibitzer-manager.js';
+import { LiveGames } from './services/live-games.js';
 import { boardSummary, engineScore } from './board-summary.js';
 
 export type { SerializedBroadcast } from '../shared/types.js';
@@ -61,6 +62,7 @@ export class Broadcast {
   results = '';
   parsedResults: ParsedResults | null = null;
   parsedGames: GameRecord[] | null = null;
+  readonly liveGames = new LiveGames(this);
   currentGameNumber = 1;
 
   private gameService: GameService;

@@ -1,8 +1,8 @@
 import fs from 'fs/promises';
 import type { ChessGame } from '../chess-game.js';
 import type { StoredGameMeta } from '../../shared/types.js';
-import { siteSlug as toSiteSlug, gameFilenameSlug } from '../util/index.js';
-import { pgnPath, writeArchiveFile } from './pgn-storage.js';
+import { siteSlug as toSiteSlug } from '../util/index.js';
+import { META_EXTENSION, pgnPath, writeArchiveFile } from './pgn-storage.js';
 import { FileCache } from './file-cache.js';
 
 const metaCache = new FileCache(/^(\d+)_.+\.meta\.json$/i);
@@ -24,12 +24,17 @@ export async function getMetaFile(siteSlug: string, gameNumber: number): Promise
   }
 }
 
-export async function saveGameMeta(game: ChessGame, port: number, gameNumber: number, result: string): Promise<void> {
-  const { white, black, site } = game;
+export async function saveGameMeta(
+  game: ChessGame,
+  port: number,
+  gameNumber: number,
+  file: string,
+  result: string,
+): Promise<void> {
   const meta: StoredGameMeta = { ...game.toJSON(), result };
 
-  const slug = toSiteSlug(site);
-  const filename = `${gameFilenameSlug(gameNumber, white.name, black.name)}.meta.json`;
+  const slug = toSiteSlug(game.site);
+  const filename = `${file}${META_EXTENSION}`;
 
   if (await writeArchiveFile(slug, filename, JSON.stringify(meta), port)) {
     metaCache.addFile(slug, gameNumber, filename);
