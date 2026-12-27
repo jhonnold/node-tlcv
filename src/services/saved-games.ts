@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import { logger, parseGameFile } from '../util/index.js';
 import type { SavedGame } from './game-links.js';
-import { PGN_EXTENSION, pgnDir, pgnPath } from './pgn-storage.js';
+import { PGN_EXTENSION, getFiles, pgnPath } from './pgn-storage.js';
 
 /** A saved game with the players its PGN headers name, as broadcast (`white` and `black` are the filename's). */
 export type ArchivedGame = SavedGame & { pgnWhite: string; pgnBlack: string };
@@ -42,9 +42,7 @@ const readOrSkip = (slug: string, name: string): Promise<ArchivedGame | null> =>
 
 /** Every game saved in a tournament's folder, from the first bytes of each PGN. */
 export async function readSavedGames(slug: string): Promise<ArchivedGame[]> {
-  const names = (await fs.readdir(pgnDir(slug)).catch(() => [])).filter((name) =>
-    name.toLowerCase().endsWith(PGN_EXTENSION),
-  );
+  const names = [...(await getFiles(slug))].filter((name) => name.toLowerCase().endsWith(PGN_EXTENSION));
   const games: Array<ArchivedGame | null> = [];
   for (let i = 0; i < names.length; i += CONCURRENCY) {
     games.push(...(await Promise.all(names.slice(i, i + CONCURRENCY).map((name) => readOrSkip(slug, name)))));

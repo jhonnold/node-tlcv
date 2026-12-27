@@ -531,8 +531,8 @@ class BoardService {
     if (gameNumber === null || file === null) {
       logger.info(`No GAMENO for game ${this.game.name} (${message}), not saving it`, { port: this.broadcast.port });
     } else {
-      await savePgn(this.game, this.broadcast.port, gameNumber, file);
-      await saveGameMeta(this.game, this.broadcast.port, gameNumber, file, result);
+      await savePgn(this.game, this.broadcast.port, file);
+      await saveGameMeta(this.game, this.broadcast.port, file, result);
 
       getWebhookManager()?.dispatch({
         kind: 'game-finished',
