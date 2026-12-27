@@ -1,4 +1,5 @@
 import fs from 'fs/promises';
+import dayjs from 'dayjs';
 import { mkdirp } from 'mkdirp';
 import { env } from '../config/env.js';
 import { logger } from '../util/index.js';
@@ -14,6 +15,26 @@ export function pgnDir(slug: string): string {
 
 export function pgnPath(slug: string, filename: string): string {
   return `${pgnDir(slug)}/${filename}`;
+}
+
+export const PGN_EXTENSION = '.pgn';
+export const META_EXTENSION = '.meta.json';
+export const RESULTS_FILENAME = 'tournament-results.json';
+
+/**
+ * An event whose name was used again: its results go next to the current event's, under the day it ended.
+ * `withDay` tells two that ended in one month apart.
+ */
+export function earlierEvent(
+  site: string,
+  ended: string | number,
+  withDay = false,
+): { site: string; filename: string } {
+  const day = dayjs(ended);
+  return {
+    site: `${site} (${day.format(withDay ? 'D MMM YYYY' : 'MMM YYYY')})`,
+    filename: `tournament-results.${day.format('YYYYMMDD')}.json`,
+  };
 }
 
 /** Public URL for an archived file — always `/pgns/...`, independent of the on-disk root. */
