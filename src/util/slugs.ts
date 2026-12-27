@@ -19,3 +19,9 @@ export function siteSlug(site: string): string {
 export function gameFilenameSlug(gameNumber: number, whiteName: string, blackName: string): string {
   return slugify(`${gameNumber}_${whiteName}_vs_${blackName}`, '_').toLowerCase();
 }
+
+/** `12_a_vs_b` -> its parts. Older archives have a second counter after the number (`12_0621_a_vs_b`), a second game under one name ends in `__2`. */
+export function parseGameFile(file: string): { number: number; white: string; black: string } | null {
+  const match = /^(\d+)_(?:\d{3,4}_(?=.*_vs_))?(.*?)_vs_(.*?)(?:__\d+)?$/i.exec(file);
+  return match && { number: parseInt(match[1], 10), white: match[2], black: match[3] };
+}
