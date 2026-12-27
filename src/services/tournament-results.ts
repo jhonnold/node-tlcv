@@ -2,11 +2,9 @@ import fs from 'fs/promises';
 import type { Dirent } from 'fs';
 import type { ArchiveSummary, GameRecord, StoredTournamentResults } from '../../shared/types.js';
 import { logger, siteSlug } from '../util/index.js';
-import { PGNS_ROOT, pgnDir, pgnPath, writeArchiveFile } from './pgn-storage.js';
+import { PGNS_ROOT, RESULTS_FILENAME, pgnDir, pgnPath, writeArchiveFile } from './pgn-storage.js';
 import { getMetaFile, getMetaFiles, invalidate as invalidateMetaCache } from './game-meta.js';
 import { invalidate as invalidatePgnCache } from './pgn-cache.js';
-
-const RESULTS_FILENAME = 'tournament-results.json';
 
 // Archives are cached per slug: the `/archive/:slug` middleware runs on every
 // sub-request, so a page load would otherwise re-read (and re-parse) the whole
