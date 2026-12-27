@@ -3,9 +3,8 @@ import broadcasts, { Broadcast } from '../broadcast.js';
 import type BoardService from '../board-service.js';
 import { siteSlug } from '../util/index.js';
 import { boardSummary } from '../board-summary.js';
-import { getFiles } from '../services/pgn-cache.js';
-import { getMetaFile, getMetaFiles } from '../services/game-meta.js';
-import { pgnUrl } from '../services/pgn-storage.js';
+import { readGameMeta } from '../services/game-meta.js';
+import { META_EXTENSION, PGN_EXTENSION, getFiles, pgnUrl, resultsLocation } from '../services/pgn-storage.js';
 import { listArchivedTournaments, loadOrReconstructArchive } from '../services/tournament-results.js';
 import type {
   ArchiveInfo,
@@ -28,6 +27,8 @@ interface RequestWithBoard extends RequestWithBroadcast {
 interface RequestWithArchive extends Request {
   archive: StoredTournamentResults;
   archiveSlug: string;
+  /** The folder with its games; not the slug for an earlier event of a reused name. */
+  archiveFolder: string;
 }
 
 const router = Router();
@@ -38,26 +39,22 @@ const router = Router();
 const SAFE_SLUG = /^[a-z0-9_]+$/i;
 
 // Enriches stored game records with on-disk PGN/meta URLs. Shared by the live
-// (`/broadcasts/:port/games`) and archive (`/archives/:slug/games`) routes. Both
-// filename maps are fetched once up front — a tournament runs to hundreds of games.
-async function enrichGames(slug: string, parsedGames: GameRecord[]): Promise<GameRecord[]> {
-  const [pgnFiles, metaFiles] = await Promise.all([getFiles(slug), getMetaFiles(slug)]);
+// (`/broadcasts/:port/games`) and archive (`/archives/:slug/games`) routes. Only a row's own link
+// counts: the server renumbers games, so a saved game with the row's number can be another one.
+async function enrichGames(folder: string, parsedGames: GameRecord[]): Promise<GameRecord[]> {
+  const files = await getFiles(folder);
+  const urlOf = (filename: string) => (files.has(filename) ? pgnUrl(folder, filename) : undefined);
 
-  return parsedGames.map((g) => {
-    const pgnFile = pgnFiles.get(g.gameNumber);
-    const metaFile = metaFiles.get(g.gameNumber);
-
-    return {
-      ...g,
-      pgnUrl: pgnFile ? pgnUrl(slug, pgnFile) : undefined,
-      metaUrl: metaFile ? pgnUrl(slug, metaFile) : undefined,
-    };
-  });
+  // `file` stays here: the URLs already say it.
+  return parsedGames.map(({ file, ...g }) =>
+    file ? { ...g, pgnUrl: urlOf(`${file}${PGN_EXTENSION}`), metaUrl: urlOf(`${file}${META_EXTENSION}`) } : g,
+  );
 }
 
 // The live and archive routes serve the same two payloads off different sources.
-async function sendGameMeta(slug: string, gameNumber: number, res: Response): Promise<void> {
-  const meta = await getMetaFile(slug, gameNumber);
+async function sendGameMeta(folder: string, games: GameRecord[], number: string, res: Response): Promise<void> {
+  const file = games.find((g) => g.gameNumber === parseInt(number, 10))?.file;
+  const meta = file ? await readGameMeta(folder, file) : null;
 
   if (!meta) {
     res.status(404).json({ error: 'No metadata available for this game' });
@@ -121,6 +118,7 @@ function withArchive(onMissing: OnMissing) {
     }
     (req as RequestWithArchive).archive = archive;
     (req as RequestWithArchive).archiveSlug = slug;
+    (req as RequestWithArchive).archiveFolder = resultsLocation(slug).folder;
     next();
   };
 }
@@ -190,7 +188,7 @@ router.get(
   '/broadcasts/:port([0-9]+)/games/:gameNumber([0-9]+)',
   async (req: Request, res: Response): Promise<void> => {
     const { broadcast } = req as RequestWithBroadcast;
-    await sendGameMeta(siteSlug(broadcast.site), parseInt(req.params.gameNumber, 10), res);
+    await sendGameMeta(siteSlug(broadcast.site), broadcast.parsedGames ?? [], req.params.gameNumber, res);
   },
 );
 
@@ -223,14 +221,14 @@ router.get('/archives/:slug/results', (req: Request, res: Response): void => {
 });
 
 router.get('/archives/:slug/games', async (req: Request, res: Response): Promise<void> => {
-  const { archive, archiveSlug } = req as RequestWithArchive;
-  const games = await enrichGames(archiveSlug, archive.parsedGames);
+  const { archive, archiveFolder } = req as RequestWithArchive;
+  const games = await enrichGames(archiveFolder, archive.parsedGames);
   res.status(200).json(games);
 });
 
 router.get('/archives/:slug/games/:gameNumber([0-9]+)', async (req: Request, res: Response): Promise<void> => {
-  const { archiveSlug } = req as RequestWithArchive;
-  await sendGameMeta(archiveSlug, parseInt(req.params.gameNumber, 10), res);
+  const { archive, archiveFolder } = req as RequestWithArchive;
+  await sendGameMeta(archiveFolder, archive.parsedGames, req.params.gameNumber, res);
 });
 
 router.use('/:port([0-9]+)', withBroadcast(redirectHome));

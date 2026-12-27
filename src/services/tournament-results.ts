@@ -3,10 +3,21 @@ import fs from 'fs/promises';
 import dayjs from 'dayjs';
 import type { Dirent } from 'fs';
 import type { ArchiveSummary, GameRecord, StoredTournamentResults } from '../../shared/types.js';
-import { logger, siteSlug } from '../util/index.js';
-import { PGNS_ROOT, RESULTS_FILENAME, earlierEvent, pgnDir, pgnPath, writeArchiveFile } from './pgn-storage.js';
-import { getMetaFile, getMetaFiles, invalidate as invalidateMetaCache } from './game-meta.js';
-import { invalidate as invalidatePgnCache } from './pgn-cache.js';
+import { logger, parseGameFile, siteSlug } from '../util/index.js';
+import {
+  META_EXTENSION,
+  PGNS_ROOT,
+  RESULTS_FILENAME,
+  earlierEvent,
+  earlierSlug,
+  getFiles,
+  invalidateFiles,
+  pgnDir,
+  pgnPath,
+  resultsLocation,
+  writeArchiveFile,
+} from './pgn-storage.js';
+import { readGameMeta } from './game-meta.js';
 
 // Archives are cached per slug: the `/archive/:slug` middleware runs on every
 // sub-request, so a page load would otherwise re-read (and re-parse) the whole
@@ -18,10 +29,9 @@ const archiveCache = new Map<string, StoredTournamentResults>();
 // each results.json) — too expensive to run per request on the busiest, auto-
 // refreshing route (see the 2026-05-25 CPU-credit incident). Cache the full scan
 // result and only re-scan on a live->archived transition (closeConnection / onSite /
-// saveEarlierResults),
-// never on the per-game-finish results.json write: that write only touches *live*
-// tournaments, which are filtered out of the listing, so a displayed entry's file is
-// already frozen. `listingInflight` coalesces concurrent cold-cache scans into one.
+// saveEarlierResults), never on the per-game-finish results.json write: that write only
+// touches *live* tournaments, which are filtered out of the listing, so a displayed
+// entry's file is already frozen. `listingInflight` coalesces concurrent cold-cache scans into one.
 let listingCache: ArchiveSummary[] | null = null;
 let listingInflight: Promise<ArchiveSummary[]> | null = null;
 
@@ -35,13 +45,12 @@ export function invalidateListingCache(): void {
 }
 
 /**
- * Drops every cache derived from one tournament's folder — PGN filenames, meta
- * filenames, the loaded archive, and the homepage listing. Exposed as one call so
- * mutation sites can't remember a subset of the four.
+ * Drops every cache derived from one tournament's folder — its filenames, the loaded
+ * archive, and the homepage listing. Exposed as one call so mutation sites can't
+ * remember a subset of the three.
  */
 export function invalidateTournament(slug: string): void {
-  invalidatePgnCache(slug);
-  invalidateMetaCache(slug);
+  invalidateFiles(slug);
   archiveCache.delete(slug);
   invalidateListingCache();
 }
@@ -79,11 +88,20 @@ export async function saveEarlierResults(data: StoredTournamentResults): Promise
 
 export async function loadTournamentResults(slug: string): Promise<StoredTournamentResults | null> {
   try {
-    const raw = await fs.readFile(pgnPath(slug, RESULTS_FILENAME), 'utf-8');
+    const { folder, filename } = resultsLocation(slug);
+    const raw = await fs.readFile(pgnPath(folder, filename), 'utf-8');
     return JSON.parse(raw) as StoredTournamentResults;
   } catch {
     return null;
   }
+}
+
+/** The games with a meta sidecar in a folder, as names without extension. */
+async function metaFiles(folder: string): Promise<string[]> {
+  return [...(await getFiles(folder))]
+    .filter((name) => name.endsWith(META_EXTENSION))
+    .map((name) => name.slice(0, -META_EXTENSION.length))
+    .filter((file) => parseGameFile(file));
 }
 
 // Synthesizes a StoredTournamentResults from the per-game meta sidecars for
@@ -92,13 +110,11 @@ export async function loadTournamentResults(slug: string): Promise<StoredTournam
 // from each meta's player names + result. Returns null when no meta sidecars exist
 // (e.g. truly-legacy PGN-only folders — we intentionally do not parse PGNs).
 async function reconstructArchiveFromMeta(slug: string): Promise<StoredTournamentResults | null> {
-  const metaFiles = await getMetaFiles(slug);
-  if (metaFiles.size === 0) return null;
+  const files = await metaFiles(slug);
 
   // Each sidecar is a full serialized game and a large gauntlet has hundreds of
   // them, so read them concurrently rather than one disk round trip at a time.
-  const gameNumbers = [...metaFiles.keys()];
-  const metas = await Promise.all(gameNumbers.map((gameNumber) => getMetaFile(slug, gameNumber)));
+  const metas = await Promise.all(files.map((file) => readGameMeta(slug, file)));
 
   let site: string | null = null;
   const parsedGames: GameRecord[] = [];
@@ -106,10 +122,11 @@ async function reconstructArchiveFromMeta(slug: string): Promise<StoredTournamen
     if (!meta) return;
     if (!site) site = meta.site;
     parsedGames.push({
-      gameNumber: gameNumbers[i],
+      gameNumber: parseGameFile(files[i])!.number,
       white: meta.white.name,
       black: meta.black.name,
       result: meta.result,
+      file: files[i],
     });
   });
 
@@ -181,10 +198,17 @@ async function scanArchivedTournaments(): Promise<ArchiveSummary[]> {
   // Every folder costs at least a readFile + JSON.parse, and this runs on the cold
   // path of a boot and of each listing invalidation — summarize them concurrently.
   const summaries = await Promise.all(
-    entries.filter((entry) => entry.isDirectory()).map((entry) => summarizeTournament(entry.name)),
+    entries.filter((entry) => entry.isDirectory()).map((entry) => summarizeFolder(entry.name)),
   );
 
-  return summaries.filter((s): s is ArchiveSummary => s !== null).sort((a, b) => b.updated.localeCompare(a.updated));
+  return summaries.flat().sort((a, b) => b.updated.localeCompare(a.updated));
+}
+
+/** A folder's current event, and the earlier ones that had its name. */
+async function summarizeFolder(folder: string): Promise<ArchiveSummary[]> {
+  const earlier = [...(await getFiles(folder))].flatMap((name) => earlierSlug(folder, name) ?? []);
+  const summaries = await Promise.all([folder, ...earlier].map(summarizeTournament));
+  return summaries.filter((s) => s !== null);
 }
 
 async function summarizeTournament(slug: string): Promise<ArchiveSummary | null> {
@@ -195,11 +219,10 @@ async function summarizeTournament(slug: string): Promise<ArchiveSummary | null>
 
   // Fallback for tournaments that predate the results.json roll-up but still have
   // per-game meta sidecars. Build a light summary without reading every meta.
-  const metaFiles = await getMetaFiles(slug);
-  if (metaFiles.size === 0) return null;
+  const files = await metaFiles(slug);
+  if (!files.length) return null;
 
-  const firstKey = metaFiles.keys().next().value as number;
-  const [firstMeta, updated] = await Promise.all([getMetaFile(slug, firstKey), dirUpdatedAt(slug)]);
+  const [firstMeta, updated] = await Promise.all([readGameMeta(slug, files[0]), dirUpdatedAt(slug)]);
 
-  return { slug, site: firstMeta?.site ?? slug, updated, gameCount: metaFiles.size };
+  return { slug, site: firstMeta?.site ?? slug, updated, gameCount: files.length };
 }
