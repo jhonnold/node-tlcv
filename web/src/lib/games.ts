@@ -67,7 +67,7 @@ export function gameRows(
     if (live && g.result === '*') continue; // the CT may list the game in progress
     if (keep(g.white, g.black, g.result))
       rows.push({
-        key: `g${g.gameNumber}`,
+        key: g.metaUrl ?? `g${g.gameNumber}`,
         num: g.gameNumber,
         white: g.white,
         black: g.black,

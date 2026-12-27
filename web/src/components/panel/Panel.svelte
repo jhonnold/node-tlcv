@@ -6,6 +6,7 @@
 <script lang="ts">
   import { getGameStore } from '$lib/game.svelte';
   import { loadReplayGame } from '$lib/replay';
+  import type { ReplayRef } from '$lib/replay';
   import type { ViewerSource } from '$lib/url';
   import BoardsTab from './BoardsTab.svelte';
   import ChatTab from './ChatTab.svelte';
@@ -69,25 +70,25 @@
   // Replays start and end here. The store's generation drops a load that a newer Replay or a Watch overtook.
   // Panel-local owner of busy/err: `mine` is the generation of this Panel's latest Replay.
   let mine = 0;
-  let busy = $state<number | null>(null);
+  let busy = $state<string | null>(null); // the metaUrl loading
   let err = $state('');
-  async function startReplay(n: number): Promise<void> {
+  async function startReplay(ref: ReplayRef): Promise<void> {
     const gen = game.beginReplay();
     mine = gen;
     // busy disables the Replay button, which drops focus to BODY: remember whether the list had it.
     const hadFocus = body?.contains(document.activeElement) ?? false;
-    busy = n;
+    busy = ref.metaUrl;
     err = '';
     try {
-      const meta = await loadReplayGame(source, n);
-      if (!game.loadReplay(meta, n, gen)) return; // superseded: busy and err belong to the newer request
+      const meta = await loadReplayGame(ref);
+      if (!game.loadReplay(meta, ref, gen)) return; // superseded: busy and err belong to the newer request
       // Only from Games, and focus stays on the moved-to tab.
       if (active === 'games') {
         pick('moves');
         if (hadFocus && document.activeElement === document.body) document.getElementById(`${uid}-tab-moves`)?.focus();
       }
     } catch {
-      if (mine === gen && game.replayGen === gen) err = `Couldn't load game ${n}.`;
+      if (mine === gen && game.replayGen === gen) err = `Couldn't load game ${ref.gameNumber}.`;
     } finally {
       if (mine === gen) busy = null;
     }

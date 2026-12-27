@@ -10,6 +10,7 @@ import { msToString } from './format';
 import { applyDelta } from './delta';
 import type { GameData } from './delta';
 import { metaToGameData } from './replay';
+import type { ReplayRef } from './replay';
 import { buildPositions, fenAt, lastMoveAt, positionLabel } from './positions';
 import { liveClocks, lastMoveMs } from './clocks';
 import type { TurnEnd } from './clocks';
@@ -36,7 +37,7 @@ const EDITABLE = ['INPUT', 'TEXTAREA', 'SELECT']; // array, not Set (lint)
 
 export class GameStore {
   #live = $state.raw<GameData | null>(null);
-  #replay = $state.raw<{ meta: StoredGameMeta; number: number } | null>(null);
+  #replay = $state.raw<{ meta: StoredGameMeta; ref: ReplayRef } | null>(null);
   #socket: Socket | null = null;
   // Keyed by side, set when that side's turn ends. Plain, not state: it always changes together with #live.
   #turnEnd: Partial<Record<ColorCode, TurnEnd>> = {};
@@ -62,7 +63,11 @@ export class GameStore {
     return this.#replay?.meta ?? null;
   }
   get replayNumber(): number | null {
-    return this.#replay?.number ?? null;
+    return this.#replay?.ref.gameNumber ?? null;
+  }
+  /** Which game is replayed. Compare rows by this, not by number. */
+  get replayUrl(): string | null {
+    return this.#replay?.ref.metaUrl ?? null;
   }
 
   /** The current replay generation. A pending load compares its gen against this. */
@@ -250,9 +255,9 @@ export class GameStore {
   }
 
   /** Applies a replay unless `gen` is given and is no longer the latest. Returns whether it applied. */
-  loadReplay(meta: StoredGameMeta, gameNumber: number, gen?: number): boolean {
+  loadReplay(meta: StoredGameMeta, ref: ReplayRef, gen?: number): boolean {
     if (gen !== undefined && gen !== this.#gen) return false;
-    this.#replay = { meta, number: gameNumber };
+    this.#replay = { meta, ref };
     this.cursor = 0;
     return true;
   }
