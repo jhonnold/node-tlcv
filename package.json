@@ -9,6 +9,8 @@
     "jake": "^12.10.1"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.3",
+    "@fontsource-variable/jetbrains-mono": "^6.0.3",
     "async-lock": "^1.4.0",
     "chalk": "^4.1.2",
     "chart.js": "^4.5.1",

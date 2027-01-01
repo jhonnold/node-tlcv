@@ -36,8 +36,8 @@
   --arrowW: #eceff4;
   --arrowB: #2e3440;
   --arrowK: #88c0d0;
-  --fontUi: Archivo, system-ui, sans-serif;
-  --fontMono: 'JetBrains Mono', ui-monospace, monospace;
+  --fontUi: 'Archivo Variable', system-ui, sans-serif;
+  --fontMono: 'JetBrains Mono Variable', ui-monospace, monospace;
   color-scheme: dark;
 }
 *,
