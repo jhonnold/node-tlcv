@@ -41,7 +41,8 @@ Counted in memory by `AddressLimit` (`src/util/address-limit.ts`), so they start
 
 ## Tooling
 
-- **Node version**: Vite 8 requires Node `^20.19.0 || >=22.12.0` (its `engines` field, mirrored in package.json). Production runs Debian 13's Node 20 (20.19.2 on 2026-12-14), so a dependency that needs a newer Node breaks the build there.
+- **Node version**: `.node-version` is what CI and production run. Production has the nodejs.org build of it, pinned in the homelab repo, so nothing updates it by itself: to take a Node security release, change it there and here. A change here holds the deploy (see [deploy.md](./deploy.md#what-happens-after-a-merge)).
+- **Advisories**: the Audit workflow fails on a high or critical one in `package-lock.json`, on pull requests and once a day.
 
 ## Verification
 

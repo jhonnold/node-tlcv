@@ -29,7 +29,6 @@ build/
 .DS_Store
 .claude/docs/
 
-.node-version
 .env
 pgns/
 
