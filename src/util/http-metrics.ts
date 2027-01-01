@@ -23,7 +23,7 @@ const routeLabel = (req: Request, originalPath: string): string => {
     return cleaned === '' ? '/' : cleaned;
   }
 
-  // No matched handler: static assets vs the `app.use('*')` catch-all.
+  // No matched handler: static assets vs the catch-all.
   return STATIC_PATH.test(originalPath) ? '<static>' : '<unmatched>';
 };
 
@@ -36,9 +36,9 @@ export default (req: Request, res: Response, next: NextFunction): void => {
     return;
   }
 
-  // Capture the path now: a fall-through to `app.use('*')` rewrites req.url/req.path
-  // by the time `onFinished` fires, so the static-vs-unmatched fallback must
-  // classify against the original path captured here, not the mutated req.path.
+  // Capture the path now: routers and mounts rewrite req.url/req.path, so the
+  // static-vs-unmatched fallback must classify against the original path captured
+  // here, not what req.path is when `onFinished` fires.
   const originalPath = req.path;
   const start = process.hrtime.bigint();
 

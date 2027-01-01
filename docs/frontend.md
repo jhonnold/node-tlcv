@@ -9,7 +9,7 @@ The frontend is a Svelte 5 single-page app (runes mode) in `web/`, bundled by Vi
 | `vite.config.ts` | Vite root `web/`, Svelte plugin, aliases `$lib` → `web/src/lib` and `$shared` → `shared/`, output `build/public` (emptied on every build) |
 | `web/svelte.config.js` | `vitePreprocess`, `runes: true` |
 | `web/tsconfig.json` | Bundler resolution, DOM libs, `noEmit`, includes `../shared`. Type-checked by `npm run check` (`svelte-check --fail-on-warnings`), not by `tsc` |
-| `web/index.html` | Shell: Google Fonts (Archivo, JetBrains Mono), Google Analytics, `<div id="app">`, `/src/main.ts` |
+| `web/index.html` | Shell: `<div id="app">`, `/src/main.ts`. `main.ts` imports the fonts (Archivo, JetBrains Mono) from `@fontsource-variable/*` |
 | `web/public/` | Copied as-is: `img/pieces/<set>/<piece>.svg`, `audio/Move.mp3`, `audio/Capture.mp3`, `favicon.ico` |
 | `web/src/main.ts` | Imports `styles/tokens.css`, runs `initTheme()`, mounts `App.svelte` |
 
@@ -26,7 +26,7 @@ The frontend is a Svelte 5 single-page app (runes mode) in `web/`, bundled by Vi
 | `/admin` | `pages/Admin.svelte` | 503 without `TLCV_PASSWORD`, then HTTP basic auth (user `admin`) |
 
 - `lib/url.ts` `parsePath()` maps a pathname to a route. `lib/router.svelte.ts` keeps the route in `$state`, listens to `popstate`, and intercepts plain left-clicks on same-origin `<a>` elements (modified clicks, `target`, `download` and `#hash` links are left to the browser).
-- Unknown paths: the client rewrites the URL to `/` and shows the lobby; the server's catch-all also redirects to `/`.
+- Unknown paths: the client rewrites the URL to `/` and shows the lobby; the server's catch-all also redirects to `/`, but answers 404 when the path names a file (an extension or a dot file).
 - Links to `/admin` are never intercepted: the browser always does a full load, so the basic-auth challenge runs.
 - `App.svelte` keys `Viewer` by `pagePath(source)`, so switching broadcast or archive remounts the page. A board pick doesn't: `GameStore.switchBoard` moves the same socket to that board.
 - Client-side navigation skips the server guards, so `Viewer` fetches its summary (`/broadcasts/:port` or `/archives/:slug`) and navigates home on a 404. A board that doesn't exist falls back to board 1 at join or reconnect; the socket's `state.board` is then the selection and is written to `tlcv.board.<port>`.
@@ -148,6 +148,7 @@ Anyone can send anything, so client payloads are `unknown` in `socket-io-adapter
 
 ## Gotchas
 
+- **The content security policy blocks everything from another site, and inline `<script>` and `<style>`.** It is in `src/util/security-headers.ts`, and a new origin must be added there. Style attributes are allowed, because chessboardjs needs them. The listing pages under `/pgns` have a looser one, in `app.ts`.
 - **chessboardjs needs a global `$`.** `lib/jquery-global.ts` sets `window.$` / `window.jQuery` and must load before chessboardjs; `lib/chessboard.ts` (the only module importing chessboardjs) does this.
 - **Board leaks without `createBoard()`.** chessboardjs's `destroy()` leaves un-namespaced `$(window)` / `$('body')` handlers. `createBoard()` diffs jQuery's handler registry around the build and removes the added handlers on destroy. Always build boards through it (`Board.svelte` does).
 - **Score orientation.** TLCS engine scores (`MoveMetaData.score`, `liveData.score`) are from the side to move's view; `whiteScore()` in `lib/format.ts` is the one place they become White's view. Kibitzer scores are already White's: never pass them through `whiteScore()`. `formatScore(score)` shows `+M` / `-M` from |score| ≥ 990 (`MATE_SCORE_THRESHOLD`), with the distance appended when the score encodes one (`+M7`: TLCS mate is ±(100000 − moves)/100 pawns, i.e. ±999.9x, so 1000 would miss it; kibitzer mates are ±10000 and read plain).

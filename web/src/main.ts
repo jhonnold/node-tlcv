@@ -1,3 +1,5 @@
+import '@fontsource-variable/archivo';
+import '@fontsource-variable/jetbrains-mono';
 import './styles/tokens.css';
 import { mount } from 'svelte';
 import App from './App.svelte';
