@@ -119,6 +119,10 @@ export type SerializedBroadcast = {
   menu: { [key: string]: string };
 };
 
+/** The longest name and chat message a viewer can send. The server cuts off the rest. */
+export const NICK_MAX_LENGTH = 40;
+export const CHAT_MAX_LENGTH = 500;
+
 export enum EmitType {
   UPDATE = 'update',
   CHAT = 'new-chat',
