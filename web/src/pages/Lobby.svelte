@@ -99,7 +99,7 @@
       </section>
     {/if}
   </main>
-  <SiteFooter {mobile} />
+  <SiteFooter />
 </div>
 
 <style>

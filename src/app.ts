@@ -50,7 +50,7 @@ app.use(
 // Everything below is made for each request.
 app.use(limitRequests(new AddressLimit('request', 600, MINUTE)));
 
-// SPA shell: GET /, GET /:port, GET /:port/:board, GET /archive/:slug
+// SPA shell: GET /, GET /privacy, GET /:port, GET /:port/:board, GET /archive/:slug
 // JSON API: GET /broadcasts[/…], GET /archives[/…]
 // Legacy text: GET /:port/pgn, GET /:port/:board/pgn, GET /:port/result-table
 app.use(routes);

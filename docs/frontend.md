@@ -23,6 +23,7 @@ The frontend is a Svelte 5 single-page app (runes mode) in `web/`, bundled by Vi
 | `/:port` | `pages/Viewer.svelte` (live; the board is `tlcv.board.<port>`, default 1) | redirect to `/` if no broadcast uses that port |
 | `/:port/:board` | unknown port redirects to `/` (the `withBroadcast` guard runs first); a known port gets a 301 to `/:port` | (the board is no longer in the page URL) |
 | `/archive/:slug` | `pages/Viewer.svelte` (archive) | redirect to `/` unless the slug matches `SAFE_SLUG` and the archive loads |
+| `/privacy` | `pages/Privacy.svelte`: what the site stores. Change it together with the code | — |
 | `/admin` | `pages/Admin.svelte` | 503 without `TLCV_PASSWORD`, then HTTP basic auth (user `admin`) |
 
 - `lib/url.ts` `parsePath()` maps a pathname to a route. `lib/router.svelte.ts` keeps the route in `$state`, listens to `popstate`, and intercepts plain left-clicks on same-origin `<a>` elements (modified clicks, `target`, `download` and `#hash` links are left to the browser).

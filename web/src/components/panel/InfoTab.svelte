@@ -103,7 +103,7 @@
     <a href="https://chessboardjs.com/" target="_blank" rel="noopener noreferrer">chessboard.js</a>. Questions or ideas?
     <a href="https://github.com/jhonnold/node-tlcv/issues" target="_blank" rel="noopener noreferrer"
       >Open an issue on GitHub</a
-    >.
+    >. <a href="/privacy" target="_blank">Privacy</a>.
   </p>
 </div>
 

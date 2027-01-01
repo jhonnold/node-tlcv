@@ -1,9 +1,11 @@
 export type ViewerSource = { kind: 'live'; port: number } | { kind: 'archive'; slug: string };
-export type Route = { name: 'lobby' } | { name: 'viewer'; source: ViewerSource } | { name: 'admin' };
+export type Route =
+  { name: 'lobby' } | { name: 'viewer'; source: ViewerSource } | { name: 'admin' } | { name: 'privacy' };
 
 const LIVE = /^\/(\d+)\/?$/; // `/:port` only; the server 301s `/:port/:board` to it
 const ARCHIVE = /^\/archive\/([A-Za-z0-9_]+)\/?$/; // mirrors server SAFE_SLUG
 const ADMIN = /^\/admin\/?$/;
+const PRIVACY = /^\/privacy\/?$/;
 
 export function parsePath(pathname: string): Route | null {
   if (pathname === '/') return { name: 'lobby' };
@@ -12,6 +14,7 @@ export function parsePath(pathname: string): Route | null {
   const archive = ARCHIVE.exec(pathname);
   if (archive) return { name: 'viewer', source: { kind: 'archive', slug: archive[1] } };
   if (ADMIN.test(pathname)) return { name: 'admin' };
+  if (PRIVACY.test(pathname)) return { name: 'privacy' };
   return null;
 }
 
