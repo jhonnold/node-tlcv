@@ -11,10 +11,10 @@
 
 <!-- The header's second line (Lichess2Mobile, Lichess2 headerMeta): LIVE or ARCHIVE badge, then "Game N · M watching".
      Used by MobileHeader and by Header on tablet. -->
-<span class="sub" class:tablet>
-  {#if info.archive}<span class="badge">ARCHIVE</span>{:else}<span class="badge live"
-      ><span class="dot"></span>LIVE</span
-    >{/if}
+<span class={['sub', { tablet }]}>
+  {#if info.archive}<span class="badge">ARCHIVE</span>{:else}<span class="badge live">
+      <span class="dot"></span>LIVE
+    </span>{/if}
   {#if sub}<span class="txt">{sub}</span>{/if}
 </span>
 

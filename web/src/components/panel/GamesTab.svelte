@@ -57,8 +57,10 @@
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
-      aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg
+      aria-hidden="true"
     >
+      <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    </svg>
     <input id="{uid}-filter" type="search" placeholder="Filter by engine…" bind:value={query} />
   </div>
   <label class="check">
@@ -74,20 +76,21 @@
 {:else}
   <ul class="games" aria-label="Games">
     {#each rows as r (r.key)}
-      <li class:current={r.metaUrl != null && game.replayUrl === r.metaUrl}>
-        <span class="num" title={r.board != null ? `Board ${r.board}` : undefined}
-          >{#if r.board != null}<span aria-hidden="true">B{r.board}</span><span class="sr-only">Board {r.board}</span
-            >{:else}{r.num}{/if}</span
-        >
+      <li class={{ current: r.metaUrl != null && game.replayUrl === r.metaUrl }}>
+        <span class="num" title={r.board != null ? `Board ${r.board}` : undefined}>
+          {#if r.board != null}<span aria-hidden="true">B{r.board}</span><span class="sr-only">
+              Board {r.board}
+            </span>{:else}{r.num}{/if}
+        </span>
         <div class="names">
-          <span class="name" class:win={r.result === '1-0'}>
+          <span class={['name', { win: r.result === '1-0' }]}>
             <span class="disc white" aria-hidden="true"></span>{r.white}
           </span>
-          <span class="name" class:win={r.result === '0-1'}>
+          <span class={['name', { win: r.result === '0-1' }]}>
             <span class="disc black" aria-hidden="true"></span>{r.black}
           </span>
         </div>
-        <span class="res" class:live={r.live}>{r.live ? 'LIVE' : prettyResult(r.result)}</span>
+        <span class={['res', { live: r.live }]}>{r.live ? 'LIVE' : prettyResult(r.result)}</span>
         {#if r.live}
           <button type="button" class="watch" onclick={onWatch}>Watch</button>
         {:else}
@@ -100,9 +103,9 @@
               disabled={busy === r.metaUrl}
               onclick={() => onReplay({ gameNumber: r.num!, metaUrl: r.metaUrl! })}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-                ><polygon points="7 4 20 12 7 20 7 4"></polygon></svg
-              >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="7 4 20 12 7 20 7 4"></polygon>
+              </svg>
             </button>
           {/if}
           {#if r.pgnUrl}
@@ -117,9 +120,10 @@
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 aria-hidden="true"
-                ><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"
-                ></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg
               >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"
+                ></polyline><line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
             </a>
           {/if}
         {/if}

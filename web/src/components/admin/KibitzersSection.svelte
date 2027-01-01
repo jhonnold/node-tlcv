@@ -66,9 +66,9 @@
               <td class="num mono" data-label="Threads">{k.threads}</td>
               <td class="num mono" data-label="Hash">{k.hash} MB</td>
               <td class="dim" data-label="Analysing">{targetLabel(k)}</td>
-              <td data-label="Status"
-                ><span class="status" class:ready={k.ready}>{k.ready ? 'Ready' : 'Not ready'}</span></td
-              >
+              <td data-label="Status">
+                <span class={['status', { ready: k.ready }]}>{k.ready ? 'Ready' : 'Not ready'}</span>
+              </td>
               <td class="actions" data-label="Actions">
                 <button type="button" class="btn" disabled={busy} onclick={() => edit(k)}>Edit</button>
                 <button type="button" class="btn danger" disabled={busy} onclick={() => remove(k)}>Remove</button>

@@ -56,10 +56,11 @@
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
-        ><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path
-          d="M23 21v-2a4 4 0 0 0-3-3.87"
-        ></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg
       >
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path
+          d="M23 21v-2a4 4 0 0 0-3-3.87"
+        ></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+      </svg>
       <span class="spec-count">{spectators.length} spectator{spectators.length === 1 ? '' : 's'}</span>
       <span class="spec-state">{specOpen ? 'Hide' : 'Show'}</span>
     </button>
@@ -122,8 +123,9 @@
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
-        ><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg
-      >Send
+      >
+        <line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+      </svg>Send
     </button>
   </div>
 </form>

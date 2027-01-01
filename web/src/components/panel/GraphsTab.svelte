@@ -56,7 +56,7 @@
 <div class="graphs">
   <div class="seg" role="group" aria-label="Graph type">
     {#each GRAPH_IDS as id (id)}
-      <button type="button" aria-pressed={graph === id} class:sel={graph === id} onclick={() => (graph = id)}>
+      <button type="button" aria-pressed={graph === id} class={{ sel: graph === id }} onclick={() => (graph = id)}>
         {GRAPH_TYPES[id].label}
       </button>
     {/each}

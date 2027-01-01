@@ -64,8 +64,9 @@
           stroke-linecap="round"
           stroke-linejoin="round"
           aria-hidden="true"
-          ><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg
         >
+          <line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline>
+        </svg>
       </a>
     {/each}
   </section>
@@ -93,17 +94,18 @@
     </dl>
   </section>
   <p class="credits">
-    Pieces by <a href="https://en.wikipedia.org/wiki/User:Cburnett" target="_blank" rel="noopener noreferrer"
-      >Cburnett</a
-    >
+    Pieces by <a href="https://en.wikipedia.org/wiki/User:Cburnett" target="_blank" rel="noopener noreferrer">
+      Cburnett
+    </a>
     and
-    <a href="https://www.chessprogramming.org/Martin_Sedlak" target="_blank" rel="noopener noreferrer">Martin Sedlák</a
-    >. Broadcasts by
+    <a href="https://www.chessprogramming.org/Martin_Sedlak" target="_blank" rel="noopener noreferrer">
+      Martin Sedlák
+    </a>. Broadcasts by
     <a href="https://computerchess.org.uk/ccrl/4040/" target="_blank" rel="noopener noreferrer">CCRL</a>. Built on
     <a href="https://chessboardjs.com/" target="_blank" rel="noopener noreferrer">chessboard.js</a>. Questions or ideas?
-    <a href="https://github.com/jhonnold/node-tlcv/issues" target="_blank" rel="noopener noreferrer"
-      >Open an issue on GitHub</a
-    >. <a href="/privacy" target="_blank">Privacy</a>.
+    <a href="https://github.com/jhonnold/node-tlcv/issues" target="_blank" rel="noopener noreferrer">
+      Open an issue on GitHub
+    </a>. <a href="/privacy" target="_blank">Privacy</a>.
   </p>
 </div>
 

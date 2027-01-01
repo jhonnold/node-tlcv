@@ -29,9 +29,9 @@
   </div>
   {#if info.site}<h1>{info.site}</h1>{/if}
   {#if gt}<span class="line">{gt}</span>{/if}
-  <span class="line"
-    >{#if opening.eco}<b>{opening.eco}</b>{ecoSep}{/if}{rest}</span
-  >
+  <span class="line">
+    {#if opening.eco}<b>{opening.eco}</b>{ecoSep}{/if}{rest}
+  </span>
 </section>
 
 <style>

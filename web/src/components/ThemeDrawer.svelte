@@ -101,8 +101,10 @@
           stroke-width="2"
           stroke-linecap="round"
           stroke-linejoin="round"
-          aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg
+          aria-hidden="true"
         >
+          <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
       </button>
     </div>
     <div class="body">
@@ -115,8 +117,9 @@
             tabindex={theme.name === p.id ? 0 : -1}
             onclick={() => setPreset(p.id)}
             onkeydown={(e) => rovingKeydown(e, i, PRESET_ITEMS.length, (j) => setPreset(PRESET_ITEMS[j].id))}
-            >{p.label}</button
           >
+            {p.label}
+          </button>
         {/each}
       </div>
 
@@ -138,15 +141,16 @@
             <div class="field">
               <label for="piece-set">Pieces</label>
               <select id="piece-set" onchange={pickPiece}>
-                {#each PIECE_SETS as s (s.id)}<option value={s.id} selected={theme.pieceSet === s.id}>{s.label}</option
-                  >{/each}
+                {#each PIECE_SETS as s (s.id)}<option value={s.id} selected={theme.pieceSet === s.id}>
+                    {s.label}
+                  </option>{/each}
               </select>
             </div>
             <div class="field">
               <span id="squares-label">Squares</span>
               <div class="swatches" role="radiogroup" aria-labelledby="squares-label">
                 {#each PALETTE_IDS as id, i (id)}
-                  {@const p = BOARD_PALETTES[id]}
+                  {const p = $derived(BOARD_PALETTES[id])}
                   <button
                     type="button"
                     role="radio"

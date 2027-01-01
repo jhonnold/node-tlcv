@@ -80,8 +80,7 @@
     <button
       bind:this={trigger}
       type="button"
-      class="icon menu-btn"
-      class:open
+      class={['icon menu-btn', { open }]}
       aria-label="More options"
       aria-haspopup="menu"
       aria-expanded={open}
@@ -135,7 +134,7 @@
     <button type="button" class="icon" aria-label="Previous move" onclick={game.prev}>
       <Icon name="prev" size={20} />
     </button>
-    <button type="button" class="mid" class:behind aria-label={midLabel} onclick={game.latest}>
+    <button type="button" class={['mid', { behind }]} aria-label={midLabel} onclick={game.latest}>
       {#if liveUi && game.following}<span class="live-dot"></span>{/if}
       <span class="txt">{midText}</span>
     </button>

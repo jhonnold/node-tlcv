@@ -54,8 +54,10 @@
                   class="btn danger"
                   aria-label="Close {b.site || b.connection}"
                   disabled={busy}
-                  onclick={() => close(b)}>Close</button
+                  onclick={() => close(b)}
                 >
+                  Close
+                </button>
               </td>
             </tr>
           {/each}

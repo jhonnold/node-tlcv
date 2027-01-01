@@ -15,8 +15,7 @@
      accept inside a button. -->
 <button
   type="button"
-  class="row"
-  class:selected
+  class={['row', { selected }]}
   aria-pressed={selected}
   aria-label="Board {s.board}: {s.white} vs {s.black}, move {move}"
   onclick={onpick}

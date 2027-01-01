@@ -14,7 +14,7 @@
 {#snippet row(side: 'white' | 'black')}
   <div class="player">
     {#if !mobile}
-      <span class="disc" class:white={side === 'white'} class:black={side === 'black'} aria-hidden="true"></span>
+      <span class={['disc', { white: side === 'white', black: side === 'black' }]} aria-hidden="true"></span>
     {/if}
     <span class="name">{side === 'white' ? b.white : b.black}</span>
     <span class="clock mono">{clock(side === 'white' ? b.whiteTime : b.blackTime)}</span>
@@ -22,8 +22,7 @@
 {/snippet}
 
 <a
-  class="live-card"
-  class:mobile
+  class={['live-card', { mobile }]}
   href={pagePath({ kind: 'live', port: b.port })}
   data-port={b.port}
   aria-label={cardLabel(b)}

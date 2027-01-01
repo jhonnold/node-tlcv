@@ -19,14 +19,14 @@
   });
 </script>
 
-<div class="player {side}" class:active>
+<div class={['player', side, { active }]}>
   <!-- Disc colours are theme-invariant (Player.dc.html:43-44). -->
   <span class="disc" aria-hidden="true"></span>
   <div class="who">
     <span class="name">{name}</span>
-    <span class="sub"
-      >{#if active}<span class="dot"></span>{/if}<span>{sub}</span></span
-    >
+    <span class="sub">
+      {#if active}<span class="dot"></span>{/if}<span>{sub}</span>
+    </span>
   </div>
   <span class="clock" role="timer" aria-label="{side} clock {clock}">{clock}</span>
 </div>

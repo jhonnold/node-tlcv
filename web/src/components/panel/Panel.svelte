@@ -105,7 +105,7 @@
   });
 </script>
 
-<section class="panel" class:touch class:bordered aria-label={solo ? 'Chat' : 'Game panels'} style:height>
+<section class={['panel', { touch, bordered }]} aria-label={solo ? 'Chat' : 'Game panels'} style:height>
   {#if !solo}
     <div class="tabbar" role="tablist" aria-label="Panel tabs">
       {#each ids as id (id)}
@@ -115,8 +115,10 @@
           id="{uid}-tab-{id}"
           aria-selected={id === active}
           aria-controls="{uid}-body"
-          onclick={() => pick(id)}>{LABEL[id]}</button
+          onclick={() => pick(id)}
         >
+          {LABEL[id]}
+        </button>
       {/each}
     </div>
     <ReplayBanner {source} onBack={backToLive} />

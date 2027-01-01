@@ -9,7 +9,7 @@
 </script>
 
 {#if game.isReplay && game.replayMeta}
-  {@const m = game.replayMeta}
+  {const m = $derived(game.replayMeta)}
   <div class="replay-banner">
     <svg
       width="18"
@@ -20,8 +20,10 @@
       stroke-width="2"
       stroke-linecap="round"
       stroke-linejoin="round"
-      aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg
+      aria-hidden="true"
     >
+      <polygon points="6 4 20 12 6 20 6 4"></polygon>
+    </svg>
     <div class="text">
       <div class="title">Replaying game {game.replayNumber}</div>
       <div class="sub">
