@@ -24,7 +24,7 @@
     "express": "^4.22.3",
     "express-basic-auth": "^1.2.0",
     "jquery": "^4.1.0",
-    "markdown-it": "^14.3.3",
+    "markdown-it": "^15.2.2",
     "mkdirp": "^3.0.1",
     "on-finished": "^2.4.2",
     "prom-client": "^15.1.3",
