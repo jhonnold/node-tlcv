@@ -1,8 +1,11 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import { json, Router, Request, Response, NextFunction } from 'express';
 import basic from 'express-basic-auth';
 import broadcasts from '../broadcast.js';
 import { logger } from '../util/index.js';
 import { genId } from '../util/ids.js';
+import { AddressLimit, tooManyRequests } from '../util/address-limit.js';
+import { clientAddress } from '../util/client-address.js';
+import { sameOriginOnly } from '../util/same-origin.js';
 import { closeConnection, getKibitzerManager, getWebhookManager, newConnection } from '../broadcast-manager.js';
 import configStore from '../config/config-store.js';
 import { env } from '../config/env.js';
@@ -28,12 +31,28 @@ router.use((_: Request, res: Response, next: NextFunction): void => {
   next();
 });
 
+// Wrong passwords per address.
+const failedLogins = new AddressLimit('login', 20, 15 * 60_000);
+
+router.use((req: Request, res: Response, next: NextFunction): void => {
+  const waitMs = failedLogins.check(clientAddress(req));
+  if (waitMs) tooManyRequests(res, waitMs);
+  else next();
+});
+
 router.use(
   basic({
     users: { admin: env.adminPassword },
     challenge: true,
+    unauthorizedResponse: (req: Request & { auth?: unknown }) => {
+      // Without `auth` the browser sent no password yet: it is asking for the challenge, not guessing.
+      if (req.auth) failedLogins.hit(clientAddress(req));
+      return '';
+    },
   }),
 );
+
+router.use(sameOriginOnly, json());
 
 /**
  * Wraps a mutating admin handler so every one of them reports failure the same way:

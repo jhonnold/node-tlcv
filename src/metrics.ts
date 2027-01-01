@@ -210,6 +210,13 @@ export const messageBufferErrors = new Counter({
   registers: [register],
 });
 
+export const rateLimited = new Counter({
+  name: 'ccrl_rate_limited_total',
+  help: 'Total requests, messages and connections refused by a limit per address',
+  labelNames: ['what'] as const,
+  registers: [register],
+});
+
 export const reloginAttempts = new Counter({
   name: 'ccrl_relogin_attempts_total',
   help: 'Total LOGON re-sends after a suspected or announced TLCS session loss',

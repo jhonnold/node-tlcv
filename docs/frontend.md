@@ -128,6 +128,8 @@ Admin (`src/routes/admin.ts`; 503 without `TLCV_PASSWORD`, then basic auth). Mut
 | `GET /admin/connection-history` | previously used connections that are not active |
 | `GET /admin/metrics` | Prometheus exposition |
 
+A `POST` or `DELETE` under `/admin` that another site's page sends gets 403 (`util/same-origin.ts`).
+
 ## Socket.IO
 
 A socket joins two rooms: `<port>` (chat, spectators, menu, the board list) and `<port>:<board>` (that board's game deltas, the kibitzer's included). One `join` per socket (a second is ignored); `switch-board` moves that socket to another board's room. `BoardService.browserCount` counts each board's sockets; `Broadcast.browserCount` (lobby, admin, metrics, kibitzer ranking) is their sum.

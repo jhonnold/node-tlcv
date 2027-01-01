@@ -45,6 +45,7 @@ Incremented inline at the event site:
 | `ccrl_socket_emissions_total` | `socket-io-adapter.ts` |
 | `ccrl_kibitzer_assignments_total` | `kibitzer/kibitzer-manager.ts` |
 | `ccrl_message_buffer_errors_total` | `transport/message-buffer.ts` |
+| `ccrl_rate_limited_total` | `util/address-limit.ts`, `socket-io-adapter.ts` (labeled `what`: `request` / `listing` / `login` / `join` / `chat` / `nick` / `switch-board` / `socket`) |
 | `ccrl_relogin_attempts_total` | `broadcast.ts` (labeled `reason`: `watchdog` / `server-notice`) |
 
 Gauges read live state (`broadcasts` map, `KibitzerManager`) at scrape time, so no per-event wiring is needed for them.

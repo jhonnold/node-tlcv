@@ -1,8 +1,11 @@
+import type { IncomingMessage, Server as HttpServer } from 'http';
 import { Server, Socket } from 'socket.io';
 import broadcasts, { Broadcast } from './broadcast.js';
 import type BoardService from './board-service.js';
 import { cleanText, logger, uniqueName } from './util/index.js';
-import { spectatorJoins, spectatorLeaves, socketEmissions } from './metrics.js';
+import { AddressLimit } from './util/address-limit.js';
+import { clientAddress } from './util/client-address.js';
+import { rateLimited, spectatorJoins, spectatorLeaves, socketEmissions } from './metrics.js';
 import { CHAT_MAX_LENGTH, EmitType, NICK_MAX_LENGTH } from '../shared/types.js';
 import type { BroadcastDelta, GameDelta } from '../shared/types.js';
 
@@ -11,7 +14,26 @@ export { EmitType } from '../shared/types.js';
 // A chat message arrives with its sender in front: "(nick) text" (`chatPayload` in web/src/lib/chat.ts).
 const CHAT_PAYLOAD_MAX_LENGTH = NICK_MAX_LENGTH + CHAT_MAX_LENGTH + 3;
 
+// Per address, over all its sockets. A message past the limit is dropped.
+const EVENT_LIMITS: Record<string, AddressLimit> = {
+  // Each join is answered with the whole state, so connecting again and again is the costly thing to do.
+  join: new AddressLimit('join', 120, 60_000),
+  chat: new AddressLimit('chat', 20, 60_000),
+  nick: new AddressLimit('nick', 10, 60_000),
+  'switch-board': new AddressLimit('switch-board', 60, 60_000),
+};
+
+// A site that follows every broadcast opens one socket for each, from one address.
+const MAX_SOCKETS_PER_ADDRESS = 50;
+const openSockets = new Map<string, number>();
+
 const io = new Server({
+  // Asked once per new connection, before there is a socket.
+  allowRequest: (req, callback) => {
+    const allowed = (openSockets.get(clientAddress(req)) ?? 0) < MAX_SOCKETS_PER_ADDRESS;
+    if (!allowed) rateLimited.inc({ what: 'socket' });
+    callback(allowed ? null : 'Too many connections', allowed);
+  },
   // Browsers only send joins, board picks, names and chat. Socket.IO's default is 1 MB.
   maxHttpBufferSize: 16 * 1024,
   perMessageDeflate: {
@@ -23,6 +45,19 @@ const io = new Server({
 // spectators, menu, the board list) and `<port>:<board>` for that board's game deltas.
 function boardRoom(port: number, board: number): string {
   return `${port}:${board}`;
+}
+
+export function attachSockets(server: HttpServer): void {
+  io.attach(server);
+  io.engine.on('connection', (connection: { request: IncomingMessage; on(event: 'close', fn: () => void): void }) => {
+    const address = clientAddress(connection.request);
+    openSockets.set(address, (openSockets.get(address) ?? 0) + 1);
+    connection.on('close', () => {
+      const left = openSockets.get(address)! - 1;
+      if (left) openSockets.set(address, left);
+      else openSockets.delete(address);
+    });
+  });
 }
 
 /** Adds a viewer to the spectators under a name no one else has. Without a usable name they aren't listed. */
@@ -39,11 +74,13 @@ io.on('connection', (socket: Socket) => {
   let broadcast: Broadcast | undefined;
   let board: BoardService | undefined;
   let username: string | undefined;
+  const address = clientAddress(socket.request);
 
   // Anyone can send anything here, so payloads are `unknown`. An error thrown from a Socket.IO listener
   // would end the process, and every viewer's connection with it.
   const on = (event: string, handler: (payload: unknown) => void): void => {
     socket.on(event, (payload: unknown) => {
+      if (EVENT_LIMITS[event]?.hit(address)) return;
       try {
         handler(payload);
       } catch (error) {
@@ -157,5 +194,3 @@ export function emitChat(port: number, messages: string[]): void {
   socketEmissions.inc({ port: String(port), type: 'chat' });
   io.to(String(port)).emit(EmitType.CHAT, messages);
 }
-
-export { io };
