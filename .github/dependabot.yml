@@ -16,9 +16,16 @@ updates:
       # Follows .node-version, by hand.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
-      # typescript-eslint doesn't accept TypeScript 7 yet (2027-01-01). Remove this when it does.
+      # Major versions that bring nothing we need (2027-01-01). typescript-eslint doesn't accept TypeScript 7 yet.
       - dependency-name: typescript
-        versions: [">=7"]
+        versions: [">=6"]
+      - dependency-name: chalk
+        versions: [">=5"]
+      # Express 5 is a migration of the routes: it doesn't accept patterns like ":port([0-9]+)".
+      - dependency-name: express
+        versions: [">=5"]
+      - dependency-name: "@types/express"
+        versions: [">=5"]
 
   - package-ecosystem: github-actions
     directory: /
