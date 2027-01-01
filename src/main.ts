@@ -2,7 +2,7 @@ import 'dotenv/config';
 
 import http from 'http';
 import { app } from './app.js';
-import { io } from './socket-io-adapter.js';
+import { attachSockets } from './socket-io-adapter.js';
 import { logger } from './util/index.js';
 import { genId } from './util/ids.js';
 import { connect, setKibitzerManager, setWebhookManager } from './broadcast-manager.js';
@@ -13,7 +13,7 @@ import configStore from './config/config-store.js';
 import { env } from './config/env.js';
 
 const server = http.createServer(app);
-io.attach(server);
+attachSockets(server);
 
 (async () => {
   // Warm the homepage archive-listing cache (and with it the archive folders' filenames) so the
