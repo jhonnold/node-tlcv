@@ -115,7 +115,7 @@
 {#if view.focus}
   <FocusView {info} onexit={() => void exitFocus()} />
 {:else}
-  <div class="viewer" class:fixed={bp === 'desktop'}>
+  <div class={['viewer', { fixed: bp === 'desktop' }]}>
     {#if bp === 'mobile'}
       <MobileHeader {info} />
       <MobileLayout {source} />

@@ -16,11 +16,11 @@
 </script>
 
 {#if orientation === 'vertical'}
-  <div class="bar vertical" class:flipped class:bordered role="img" aria-label={aria} style:width="{thickness}px">
+  <div class={['bar vertical', { flipped, bordered }]} role="img" aria-label={aria} style:width="{thickness}px">
     <div class="w" style:height="{whitePct}%"></div>
   </div>
 {:else}
-  <div class="bar horizontal" class:bordered role="img" aria-label={aria} style:height="{thickness}px">
+  <div class={['bar horizontal', { bordered }]} role="img" aria-label={aria} style:height="{thickness}px">
     <div class="w" style:width="{whitePct}%"></div>
   </div>
 {/if}

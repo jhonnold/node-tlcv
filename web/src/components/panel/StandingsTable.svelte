@@ -9,7 +9,7 @@
 </script>
 
 <div class="wrap">
-  <table class:wide>
+  <table class={{ wide }}>
     <thead>
       <tr>
         <th scope="col" class="rank-h">#</th>
@@ -33,7 +33,7 @@
     </thead>
     <tbody>
       {#each rows as r (`${r.rank}:${r.name}`)}
-        <tr class:host={r.isHost}>
+        <tr class={{ host: r.isHost }}>
           <td class="rank">{r.rank}</td>
           <th scope="row" class="name" title={r.name}>
             {#if r.playing}<span class="dot" title="Playing now"></span>{/if}

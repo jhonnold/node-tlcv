@@ -56,9 +56,9 @@
 </div>
 
 {#snippet row(side: Side)}
-  {@const p = game.players?.[side]}
+  {const p = $derived(game.players?.[side])}
   {#if p}
-    <div class="row {side}" class:active={p.active}>
+    <div class={['row', side, { active: p.active }]}>
       <!-- Disc colours are theme-invariant, as in PlayerBar. -->
       <span class="disc"></span>
       <span class="name">{p.name}</span>

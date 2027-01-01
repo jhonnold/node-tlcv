@@ -47,13 +47,14 @@
   });
 </script>
 
-<div class="page" class:mobile>
+<div class={['page', { mobile }]}>
   <SiteHeader />
   <main>
     <div class="title-row">
       <h1>Live now</h1>
-      {#if live}<span class="live-count">{plural(live.length, 'broadcast')}{mobile ? '' : ' · updates every 30 s'}</span
-        >{/if}
+      {#if live}<span class="live-count">
+          {plural(live.length, 'broadcast')}{mobile ? '' : ' · updates every 30 s'}
+        </span>{/if}
     </div>
 
     {#if live?.length}

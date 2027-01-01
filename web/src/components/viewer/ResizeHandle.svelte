@@ -45,8 +45,7 @@
 
 <!-- Pointer-only: ←/→ always step moves, so the handle takes no keys and no focus. -->
 <div
-  class="handle"
-  class:dragging={start !== null}
+  class={['handle', { dragging: start !== null }]}
   role="separator"
   aria-orientation="vertical"
   aria-label="Resize board"

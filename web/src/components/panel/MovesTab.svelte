@@ -86,8 +86,10 @@
         stroke-width="2"
         stroke-linecap="round"
         stroke-linejoin="round"
-        aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg
+        aria-hidden="true"
       >
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
     {:else}
       <svg
         width="16"
@@ -99,10 +101,11 @@
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
-        ><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path
-          d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
-        ></path></svg
       >
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path
+          d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
+        ></path>
+      </svg>
     {/if}
   </button>
   {#if pgnHref}
@@ -117,13 +120,14 @@
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
-        ><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line
+      >
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line
           x1="12"
           y1="15"
           x2="12"
           y2="3"
-        ></line></svg
-      >
+        ></line>
+      </svg>
     </a>
   {/if}
 </div>
@@ -139,8 +143,7 @@
           {#if c.kind === 'move'}
             <button
               type="button"
-              class="cell"
-              class:active={c.ply === game.index}
+              class={['cell', { active: c.ply === game.index }]}
               aria-label={c.label}
               aria-current={c.ply === game.index ? 'step' : undefined}
               onclick={() => game.goTo(c.ply)}

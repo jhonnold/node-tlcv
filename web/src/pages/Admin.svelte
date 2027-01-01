@@ -98,9 +98,9 @@
   <div class="layout">
     <nav aria-label="Admin sections">
       {#each nav as n (n.id)}
-        <a href="#{n.id}" class:active={active === n.id} aria-current={active === n.id ? 'true' : undefined}
-          >{n.label}{#if n.count != null}<span class="count">{n.count}</span>{/if}</a
-        >
+        <a href="#{n.id}" class={{ active: active === n.id }} aria-current={active === n.id ? 'true' : undefined}>
+          {n.label}{#if n.count != null}<span class="count">{n.count}</span>{/if}
+        </a>
       {/each}
     </nav>
     <main>

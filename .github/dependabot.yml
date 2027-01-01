@@ -16,6 +16,9 @@ updates:
       # Follows .node-version, by hand.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # typescript-eslint doesn't accept TypeScript 7 yet (2027-01-01). Remove this when it does.
+      - dependency-name: typescript
+        versions: [">=7"]
 
   - package-ecosystem: github-actions
     directory: /
