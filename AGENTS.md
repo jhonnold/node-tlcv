@@ -24,7 +24,7 @@ Development requires two terminals: `dev-server` + `dev-public`. Build runs `pre
 - **web/** imports: no file extension; `$lib/…` and `$shared/…` aliases
 - **TypeScript**: strict mode, ESNext target
 - **Formatting**: Prettier (120 width, single quotes, trailing commas)
-- **Node `^20.19.0 || >=22.12.0`**, npm
+- **Node `>=22.12.0`**, npm; CI and production run `.node-version`
 - **Verification**: `npm run build`, `npm run check`, `npm run lint`
 
 ## Navigation

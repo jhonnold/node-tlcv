@@ -12,7 +12,8 @@ you need when you work in this repo.
   runbook. The old `ccrl` box (`/var/www/node-tlcv`, unit `tlcv`) was terminated on 2026-12-14.
 - **Checkout**: `/opt/node-tlcv`, owned by `jhonnold`. The app runs as the system user `tlcv`,
   which only reads it.
-- **Process**: systemd unit `node-tlcv` (`node build/src/main.js`, port 8080). Caddy is in front.
+- **Process**: systemd unit `node-tlcv` (`node build/src/main.js`, port 8080), on the Node version in
+  `.node-version`. Caddy is in front.
 - **State**: `/var/lib/node-tlcv/config/config.json` and `/var/lib/node-tlcv/pgns/`, set with
   `CONFIG_DIR` and `PGNS_DIR`. They are outside the checkout, so a deploy cannot overwrite them.
 - **Settings**: the non-secret ones are in the homelab repo. The secrets are in

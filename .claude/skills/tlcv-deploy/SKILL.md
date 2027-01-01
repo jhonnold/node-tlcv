@@ -86,7 +86,7 @@ systemctl --user stop run-tlcv-debug-16073-<ts>                 # stop it this w
 
 The user's correction: "make sure, along with what you already said, `npm run build && npm run start` work (i.e. the server starts connects and receives notifications)".
 
-Then merge the safe ones with **github-pr**, close together: `main` must be quiet for 5 minutes before a deploy, so the batch goes out as one restart. A dependency that needs a newer Node than production's Debian Node 20 fails the build on the host, even when it passes here.
+Then merge the safe ones with **github-pr**, close together: `main` must be quiet for 5 minutes before a deploy, so the batch goes out as one restart. CI and production both run the Node version in `.node-version`.
 
 ## Gotchas
 

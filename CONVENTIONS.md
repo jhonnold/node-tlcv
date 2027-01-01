@@ -7,7 +7,7 @@ Code style, tooling, and project conventions for Node TLCV.
 - **Strict mode**, ESNext target (`tsconfig.base.json`)
 - `tsconfig.backend.json` (backend + shared, compiled by `tsc` into `build/`) and `web/tsconfig.json` (frontend + shared, bundler resolution, type-checked by `svelte-check`)
 - **ES modules** (`"type": "module"`): use `.js` extensions in backend (`src/`, `shared/`) imports even for `.ts` sources. Inside `web/`, imports have no extension; use the `$lib/…` and `$shared/…` aliases
-- Node `^20.19.0 || >=22.12.0` (`engines` in package.json; required by Vite)
+- Node `>=22.12.0` (`engines` in package.json). `.node-version` is what CI and production run
 
 ## Formatting & Linting
 
