@@ -5,6 +5,7 @@
   import Lobby from './pages/Lobby.svelte';
   import Viewer from './pages/Viewer.svelte';
   import Admin from './pages/Admin.svelte';
+  import Privacy from './pages/Privacy.svelte';
 
   onMount(startRouter);
   const route = $derived(router.route);
@@ -16,6 +17,8 @@
   {#key pagePath(route.source)}
     <Viewer source={route.source} />
   {/key}
+{:else if route.name === 'privacy'}
+  <Privacy />
 {:else}
   <Admin />
 {/if}

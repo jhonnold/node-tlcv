@@ -154,6 +154,8 @@ function lobbyBroadcasts(): LobbyBroadcast[] {
 
 router.get('/', sendApp);
 
+router.get('/privacy', sendApp);
+
 router.get('/broadcasts', (_: Request, res: Response): void => {
   res.json(lobbyBroadcasts());
 });

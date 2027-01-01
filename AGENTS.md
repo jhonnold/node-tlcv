@@ -40,7 +40,7 @@ Development requires two terminals: `dev-server` + `dev-public`. Build runs `pre
 | Metrics (Prometheus) | `src/metrics.ts` |
 | SPA shell, JSON API routes | `src/routes/spa.ts`, `src/routes/index.ts`, `src/routes/admin.ts` |
 | Frontend entry, router | `web/src/main.ts`, `web/src/App.svelte`, `web/src/lib/router.svelte.ts` |
-| Pages | `web/src/pages/` (Lobby, Viewer, Admin) |
+| Pages | `web/src/pages/` (Lobby, Viewer, Admin, Privacy) |
 | Components | `web/src/components/` |
 | Client state and logic | `web/src/lib/` (`game.svelte.ts`, `tournament.svelte.ts`, `theme/`) |
 | Styles, theme tokens | `web/src/styles/tokens.css`, `web/src/lib/theme/presets.ts` |
