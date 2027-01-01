@@ -139,8 +139,10 @@ A socket joins two rooms: `<port>` (chat, spectators, menu, the board list) and 
 | `state` | server → client | `SerializedBroadcast`: `board` (the one joined), `boards` (all, ascending; `[1]` for classic TLCS), `summaries` (a `BoardSummary` per board), that board's game, spectators, chat history, menu |
 | `update` | server → client | `BroadcastDelta`: `{ board, game }` from the board room (a new game arrives as a game delta with `resetMoves`), or `spectators` / `menu` / `boards` / `summaries` from the port room. `summaries` is the full list, pushed at most once a second on TLCS-MG. One batch can send both, as separate events |
 | `new-chat` | server → client | `string[]` |
-| `chat` | client → server | message text; relayed to TLCS as `CHAT: …` |
-| `nick` | client → server | new name; stays in node-tlcv (spectator list only) |
+| `chat` | client → server | `(nick) text`; relayed to TLCS as `CHAT: …`, on one line and cut to `CHAT_MAX_LENGTH` |
+| `nick` | client → server | new name, cut to `NICK_MAX_LENGTH`; stays in node-tlcv (spectator list only) |
+
+Anyone can send anything, so client payloads are `unknown` in `socket-io-adapter.ts`: register listeners through its `on()`, which drops a message whose handler throws (an error thrown from a Socket.IO listener ends the process), and pass text through `cleanText()`. A message over 16 KB disconnects the socket.
 
 ## Gotchas
 

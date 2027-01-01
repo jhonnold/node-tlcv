@@ -2,6 +2,7 @@
   import { getGameStore } from '$lib/game.svelte';
   import { chatPayload, nameColor, parseChatLine } from '$lib/chat';
   import { KEYS, readString, writeString } from '$lib/storage';
+  import { CHAT_MAX_LENGTH, NICK_MAX_LENGTH } from '$shared/types';
 
   type Props = { scroller: HTMLElement | undefined };
   const { scroller }: Props = $props();
@@ -92,11 +93,24 @@
 >
   <div class="row">
     <label for="{uid}-nick" class="label-text">Chatting as</label>
-    <input id="{uid}-nick" class="ctl" placeholder="Anonymous" bind:value={nick} onchange={saveNick} />
+    <input
+      id="{uid}-nick"
+      class="ctl"
+      placeholder="Anonymous"
+      maxlength={NICK_MAX_LENGTH}
+      bind:value={nick}
+      onchange={saveNick}
+    />
   </div>
   <div class="row">
     <label for="{uid}-msg" class="sr-only">Message</label>
-    <input id="{uid}-msg" class="ctl msg" placeholder="Say something about the game…" bind:value={msg} />
+    <input
+      id="{uid}-msg"
+      class="ctl msg"
+      placeholder="Say something about the game…"
+      maxlength={CHAT_MAX_LENGTH}
+      bind:value={msg}
+    />
     <button type="submit" class="submit" aria-label="Send message" disabled={!game.connected}>
       <svg
         width="16"
